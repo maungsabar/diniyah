@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Master Kelas – e-Rapor Modern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+<style>
+  :root{--green:#16a34a;--green-light:#22c55e;--green-dark:#15803d;--orange:#ea580c;--orange-light:#f97316;--sidebar-w:260px;--bg:#f0fdf4;--surface:#ffffff;--border:#dcfce7;--text:#14532d;--text-muted:#4b7a5a;--text-subtle:#86b899;--card:#ffffff;--card-border:#d1fae5;--input-bg:#f7fdf9;--input-border:#bbf7d0;}
+  html.dark{--bg:#080f0a;--surface:#0d1f12;--border:#1a3524;--text:#e2f5e9;--text-muted:#7abd8e;--text-subtle:#3d6b4f;--card:#0f2416;--card-border:#1e4530;--input-bg:#0d1f12;--input-border:#1e4530;}
+  *{font-family:'Plus Jakarta Sans',sans-serif;box-sizing:border-box;}body{background:var(--bg);color:var(--text);margin:0;}
+  #sidebar{position:fixed;left:0;top:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1.5px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform 0.3s;}
+  #sidebar.collapsed{transform:translateX(calc(-1 * var(--sidebar-w)));}
+  #main{margin-left:var(--sidebar-w);transition:margin-left 0.3s;min-height:100vh;}
+  #main.expanded{margin-left:0;}
+  .nav-link{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all 0.15s;margin:1px 8px;text-decoration:none;}
+  .nav-link:hover{background:rgba(22,163,74,0.08);color:var(--green);}
+  .nav-link.active{background:linear-gradient(135deg,rgba(22,163,74,0.15),rgba(22,163,74,0.08));color:var(--green);font-weight:600;}
+  .nav-icon{width:18px;height:18px;flex-shrink:0;}
+  .nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-subtle);padding:12px 24px 4px;}
+  #topbar{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 24px;height:64px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+  .card{background:var(--card);border:1.5px solid var(--card-border);border-radius:16px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;border:none;}
+  .btn-sm{padding:5px 12px;font-size:12px;border-radius:8px;}
+  .btn-primary{background:linear-gradient(135deg,var(--green),var(--green-dark));color:white;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(22,163,74,0.35);}
+  .btn-ghost{background:transparent;color:var(--text-muted);border:1.5px solid var(--border);}
+  .btn-ghost:hover{background:rgba(22,163,74,0.06);color:var(--green);}
+  .input{background:var(--input-bg);border:1.5px solid var(--input-border);border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--text);width:100%;transition:border-color 0.2s;}
+  .input:focus{border-color:var(--green-light);outline:none;}
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;}
+  .badge-green{background:rgba(22,163,74,0.12);color:var(--green);}
+  .badge-orange{background:rgba(234,88,12,0.1);color:var(--orange);}
+  .badge-blue{background:rgba(59,130,246,0.1);color:#3b82f6;}
+  .badge-purple{background:rgba(168,85,247,0.1);color:#a855f7;}
+  #toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--card);border-radius:20px;border:1.5px solid var(--card-border);max-width:500px;width:calc(100% - 32px);box-shadow:0 24px 80px rgba(0,0,0,0.2);animation:fadeUp 0.25s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+  ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+  @media(max-width:768px){#sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));}#sidebar.mobile-open{transform:translateX(0);}#main{margin-left:0!important;}.hide-mobile{display:none!important;}}
+
+  .kelas-card{transition:all 0.2s;cursor:pointer;}
+  .kelas-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(22,163,74,0.14);}
+  .progress-mini{height:4px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:8px;}
+  .progress-fill{height:100%;border-radius:99px;}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<aside id="sidebar">
+  <div class="flex items-center gap-3 p-5 border-b" style="border-color:var(--border)">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow flex-shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
+    <div><p class="font-extrabold text-sm" style="background:linear-gradient(135deg,#16a34a,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">e-Rapor</p><p class="text-xs" style="color:var(--text-subtle)">Modern Edition</p></div>
+  </div>
+  <div class="mx-3 my-3 p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15)"><p class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025</p><p class="text-xs mt-0.5" style="color:var(--text-muted)">Semester Ganjil · Aktif</p></div>
+  <nav class="flex-1 overflow-y-auto py-2">
+    <p class="nav-section">Utama</p>
+    <a href="dashboard.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard</a>
+    <p class="nav-section">Data Master</p>
+    <a href="master-lembaga.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>Data Lembaga</a>
+    <a href="master-tahunajaran.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>Tahun Ajaran</a>
+    <a href="master-kelas.html" class="nav-link active"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>Kelas</a>
+    <a href="master-siswa.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Siswa</a>
+    <a href="master-guru.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Guru</a>
+    <a href="master-mapel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Mata Pelajaran</a>
+    <p class="nav-section">Penilaian</p>
+    <a href="input-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Input Nilai</a>
+    <a href="rekap-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Rekap Nilai</a>
+    <p class="nav-section">Laporan</p>
+    <a href="cetak-rapor.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>Cetak Rapor</a>
+    <a href="export-excel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Export Excel</a>
+    <p class="nav-section">Sistem</p>
+    <a href="users.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Manajemen User</a>
+    <a href="log-aktivitas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>Log Aktivitas</a>
+    <a href="backup.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8 1.79 8 4"/></svg>Backup Database</a>
+  </nav>
+  <div class="p-4 border-t" style="border-color:var(--border)">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Administrator</p><p class="text-xs truncate" style="color:var(--text-muted)">admin@erapor.id</p></div>
+      <a href="index.html" class="p-1.5 rounded-lg text-red-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></a>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <header id="topbar">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg" style="color:var(--text-muted)"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="flex items-center gap-2 text-sm hide-mobile" style="color:var(--text-muted)">
+      e-Rapor <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      Data Master <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-semibold" style="color:var(--text)">Data Kelas</span>
+    </div>
+    <div class="flex-1"></div>
+    <button onclick="toggleDark()" class="p-2 rounded-lg" style="color:var(--text-muted)">
+      <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.364 2.05a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM21 11h1a1 1 0 110 2h-1a1 1 0 110-2zM3 11H2a1 1 0 100 2h1a1 1 0 100-2zm14.657 8.657l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 011.414-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zm-6.364-1.343a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM12 7a5 5 0 110 10A5 5 0 0112 7z"/></svg>
+      <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+  </header>
+
+  <main class="p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold">Data Kelas</h1>
+        <p class="text-sm mt-0.5" style="color:var(--text-muted)">Kelola rombongan belajar dan penugasan wali kelas</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <div class="flex rounded-xl overflow-hidden" style="border:1.5px solid var(--border)">
+          <button id="view-grid" class="px-3 py-2 text-xs font-semibold transition-colors" style="background:var(--green);color:white" onclick="setView('grid',this)">⊞ Grid</button>
+          <button id="view-list" class="px-3 py-2 text-xs font-semibold transition-colors" style="background:var(--card);color:var(--text-muted)" onclick="setView('list',this)">☰ List</button>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Tambah Kelas
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter tingkat -->
+    <div class="flex gap-2 mb-5 flex-wrap">
+      <button class="btn btn-sm btn-primary" onclick="filterTingkat(this,'')">Semua (24)</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTingkat(this,'VII')">Kelas VII (8)</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTingkat(this,'VIII')">Kelas VIII (8)</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTingkat(this,'IX')">Kelas IX (8)</button>
+    </div>
+
+    <!-- Grid view -->
+    <div id="grid-view" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="kelas-grid"></div>
+    <!-- List view -->
+    <div id="list-view" class="hidden card overflow-hidden">
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04)">Kelas</th>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04)">Wali Kelas</th>
+          <th style="padding:10px 14px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04)">Siswa</th>
+          <th style="padding:10px 14px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04)">Rata² Nilai</th>
+          <th style="padding:10px 14px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04)">Ruang</th>
+          <th style="padding:10px 14px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04)">Aksi</th>
+        </tr></thead>
+        <tbody id="kelas-list-body"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-extrabold text-lg">Tambah Kelas Baru</h2>
+      <button onclick="closeModal()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 text-red-400 text-lg">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Tingkat *</label>
+        <select class="input"><option>VII</option><option>VIII</option><option>IX</option></select>
+      </div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Nama Kelas *</label>
+        <input type="text" class="input" placeholder="Contoh: A, B, C..."/>
+      </div>
+      <div class="col-span-2"><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Wali Kelas *</label>
+        <select class="input">
+          <option>Drs. Ahmad Fauzi, M.Pd</option>
+          <option>Sri Wahyuni, S.Pd</option>
+          <option>Budi Santoso, S.Pd</option>
+          <option>Dewi Rahayu, M.Pd</option>
+        </select>
+      </div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Ruang Kelas</label>
+        <input type="text" class="input" placeholder="Contoh: R.101"/>
+      </div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Kapasitas</label>
+        <input type="number" class="input" placeholder="36" value="36"/>
+      </div>
+    </div>
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn btn-ghost" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="closeModal();showToast('Kelas baru berhasil ditambahkan','success')">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;"></div>
+
+<script>
+  function toggleSidebar(){const s=document.getElementById('sidebar'),m=document.getElementById('main');if(window.innerWidth<768)s.classList.toggle('mobile-open');else{s.classList.toggle('collapsed');m.classList.toggle('expanded');}}
+  function toggleDark(){document.documentElement.classList.toggle('dark');localStorage.setItem('dark',document.documentElement.classList.contains('dark'));}
+  if(localStorage.getItem('dark')==='true')document.documentElement.classList.add('dark');
+  function showToast(msg,type='success'){const t=document.createElement('div');const c=type==='success'?'#16a34a':'#ef4444';t.style.cssText=`background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.1);color:var(--text);max-width:340px`;t.innerHTML=`<span style="color:${c}">${type==='success'?'✓':'✗'}</span><span>${msg}</span>`;document.getElementById('toast-container').appendChild(t);setTimeout(()=>t.remove(),3500);}
+
+  const tingkatColors={'VII':'rgba(22,163,74,0.12)','VIII':'rgba(234,88,12,0.1)','IX':'rgba(59,130,246,0.1)'};
+  const tingkatText={'VII':'var(--green)','VIII':'var(--orange)','IX':'#3b82f6'};
+
+  const kelasData=[
+    {id:1,nama:'VII A',tingkat:'VII',wali:'Drs. Ahmad Fauzi, M.Pd',siswa:32,kapasitas:36,rata:82.4,ruang:'R.101'},
+    {id:2,nama:'VII B',tingkat:'VII',wali:'Sri Wahyuni, S.Pd',siswa:31,kapasitas:36,rata:80.1,ruang:'R.102'},
+    {id:3,nama:'VII C',tingkat:'VII',wali:'Budi Santoso, S.Pd',siswa:33,kapasitas:36,rata:79.8,ruang:'R.103'},
+    {id:4,nama:'VII D',tingkat:'VII',wali:'Dewi Rahayu, M.Pd',siswa:30,kapasitas:36,rata:81.2,ruang:'R.104'},
+    {id:5,nama:'VIII A',tingkat:'VIII',wali:'Wahyu Purnama, S.Pd',siswa:35,kapasitas:36,rata:83.6,ruang:'R.201'},
+    {id:6,nama:'VIII B',tingkat:'VIII',wali:'Rini Andriani, S.Pd',siswa:34,kapasitas:36,rata:78.9,ruang:'R.202'},
+    {id:7,nama:'VIII C',tingkat:'VIII',wali:'Hendra Gunawan, S.Pd.I',siswa:32,kapasitas:36,rata:80.5,ruang:'R.203'},
+    {id:8,nama:'VIII D',tingkat:'VIII',wali:'Maya Kusuma, S.Pd',siswa:33,kapasitas:36,rata:77.3,ruang:'R.204'},
+    {id:9,nama:'IX A',tingkat:'IX',wali:'Teguh Prasetyo, S.Or',siswa:34,kapasitas:36,rata:85.1,ruang:'R.301'},
+    {id:10,nama:'IX B',tingkat:'IX',wali:'Siti Aminah, M.Si',siswa:33,kapasitas:36,rata:84.2,ruang:'R.302'},
+    {id:11,nama:'IX C',tingkat:'IX',wali:'Sri Wahyuni, S.Pd',siswa:31,kapasitas:36,rata:82.0,ruang:'R.303'},
+    {id:12,nama:'IX D',tingkat:'IX',wali:'Budi Santoso, S.Pd',siswa:30,kapasitas:36,rata:81.5,ruang:'R.304'},
+  ];
+
+  let activeFilter = '';
+  let currentView = 'grid';
+
+  function filterTingkat(el, t){
+    activeFilter = t;
+    document.querySelectorAll('.btn-ghost,.btn-primary').forEach(b=>{ if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes('filterTingkat')){b.className='btn btn-sm btn-ghost';} });
+    el.className='btn btn-sm btn-primary';
+    renderAll();
+  }
+
+  function setView(v, el){
+    currentView = v;
+    document.getElementById('grid-view').classList.toggle('hidden', v!=='grid');
+    document.getElementById('list-view').classList.toggle('hidden', v!=='list');
+    if(v==='grid'){document.getElementById('view-grid').style.background='var(--green)';document.getElementById('view-grid').style.color='white';document.getElementById('view-list').style.background='var(--card)';document.getElementById('view-list').style.color='var(--text-muted)';}
+    else{document.getElementById('view-list').style.background='var(--green)';document.getElementById('view-list').style.color='white';document.getElementById('view-grid').style.background='var(--card)';document.getElementById('view-grid').style.color='var(--text-muted)';}
+  }
+
+  function renderAll(){
+    const filtered = activeFilter ? kelasData.filter(k=>k.tingkat===activeFilter) : kelasData;
+
+    // Grid
+    document.getElementById('grid-view').innerHTML = filtered.map(k => {
+      const pct = Math.round((k.siswa/k.kapasitas)*100);
+      const bg = tingkatColors[k.tingkat]||'rgba(22,163,74,0.1)';
+      const tc = tingkatText[k.tingkat]||'var(--green)';
+      return `
+      <div class="kelas-card card p-4">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-lg" style="background:${bg};color:${tc}">${k.nama}</div>
+          <span class="badge" style="background:${bg};color:${tc};font-size:10px">Kelas ${k.tingkat}</span>
+        </div>
+        <p class="font-bold text-sm">${k.nama}</p>
+        <p class="text-xs mt-0.5 truncate" style="color:var(--text-muted)">${k.wali}</p>
+        <div class="mt-3 grid grid-cols-2 gap-2 text-center">
+          <div class="rounded-lg py-1.5" style="background:var(--input-bg)">
+            <p class="font-extrabold text-sm">${k.siswa}</p>
+            <p class="text-xs" style="color:var(--text-muted)">Siswa</p>
+          </div>
+          <div class="rounded-lg py-1.5" style="background:var(--input-bg)">
+            <p class="font-extrabold text-sm" style="color:var(--green)">${k.rata}</p>
+            <p class="text-xs" style="color:var(--text-muted)">Rata²</p>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="flex justify-between text-xs mb-1" style="color:var(--text-muted)"><span>Kapasitas</span><span>${k.siswa}/${k.kapasitas}</span></div>
+          <div class="progress-mini"><div class="progress-fill" style="background:${tc};width:${pct}%"></div></div>
+        </div>
+        <div class="flex gap-1 mt-3">
+          <button class="btn btn-sm btn-ghost flex-1 text-xs" onclick="showToast('Buka kelas ${k.nama}')">Detail</button>
+          <button class="btn btn-sm btn-ghost" onclick="showToast('Edit kelas ${k.nama}')">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+
+    // List
+    const tc2=(t)=>tingkatText[t]||'var(--green)';
+    const bg2=(t)=>tingkatColors[t]||'rgba(22,163,74,0.1)';
+    document.getElementById('kelas-list-body').innerHTML = filtered.map(k => `
+      <tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:11px 14px">
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm" style="background:${bg2(k.tingkat)};color:${tc2(k.tingkat)}">${k.nama}</div>
+            <div><p class="font-bold text-sm">${k.nama}</p><p class="text-xs" style="color:var(--text-muted)">${k.ruang}</p></div>
+          </div>
+        </td>
+        <td style="padding:11px 14px" class="text-sm">${k.wali}</td>
+        <td style="padding:11px 14px;text-align:center"><span class="font-bold">${k.siswa}</span><span style="color:var(--text-muted);font-size:12px">/${k.kapasitas}</span></td>
+        <td style="padding:11px 14px;text-align:center"><span class="font-bold" style="color:var(--green)">${k.rata}</span></td>
+        <td style="padding:11px 14px;text-align:center" class="text-sm">${k.ruang}</td>
+        <td style="padding:11px 14px;text-align:center">
+          <div class="flex items-center justify-center gap-1">
+            <button class="btn btn-sm btn-ghost" onclick="showToast('Edit kelas ${k.nama}')"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  function openModal(){document.getElementById('modal').classList.add('open');}
+  function closeModal(){document.getElementById('modal').classList.remove('open');}
+  renderAll();
+</script>
+</body>
+</html>

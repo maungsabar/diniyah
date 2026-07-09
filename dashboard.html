@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – e-Rapor Modern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+</head>
+<body>
+<!-- INJECT SHARED -->
+<div id="app">
+  <!-- Shared styles & sidebar injected below -->
+  <script>
+    // Inline shared layout since we can't use server includes in static HTML
+    document.write('');
+  </script>
+</div>
+
+<!-- ====== PAGE SPECIFIC STYLES ====== -->
+<style>
+  :root {
+    --green: #16a34a; --green-light: #22c55e; --green-dark: #15803d;
+    --orange: #ea580c; --orange-light: #f97316; --orange-dark: #c2410c;
+    --sidebar-w: 260px;
+    --bg: #f0fdf4; --surface: #ffffff; --border: #dcfce7;
+    --text: #14532d; --text-muted: #4b7a5a; --text-subtle: #86b899;
+    --card: #ffffff; --card-border: #d1fae5;
+    --input-bg: #f7fdf9; --input-border: #bbf7d0;
+  }
+  html.dark {
+    --bg: #080f0a; --surface: #0d1f12; --border: #1a3524;
+    --text: #e2f5e9; --text-muted: #7abd8e; --text-subtle: #3d6b4f;
+    --card: #0f2416; --card-border: #1e4530;
+    --input-bg: #0d1f12; --input-border: #1e4530;
+  }
+  * { font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); margin: 0; }
+  #sidebar {
+    position: fixed; left: 0; top: 0; height: 100vh; width: var(--sidebar-w);
+    background: var(--surface); border-right: 1.5px solid var(--border);
+    display: flex; flex-direction: column; z-index: 100;
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    box-shadow: 4px 0 24px rgba(22,163,74,0.06);
+  }
+  #sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); }
+  #main { margin-left: var(--sidebar-w); transition: margin-left 0.3s; min-height: 100vh; }
+  #main.expanded { margin-left: 0; }
+  .nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.15s; margin: 1px 8px; text-decoration: none; }
+  .nav-link:hover { background: rgba(22,163,74,0.08); color: var(--green); }
+  .nav-link.active { background: linear-gradient(135deg, rgba(22,163,74,0.15), rgba(22,163,74,0.08)); color: var(--green); font-weight: 600; }
+  .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .nav-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-subtle); padding: 12px 24px 4px; }
+  #topbar { background: var(--surface); border-bottom: 1.5px solid var(--border); padding: 0 24px; height: 64px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 50; }
+  .card { background: var(--card); border: 1.5px solid var(--card-border); border-radius: 16px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: white; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(22,163,74,0.35); }
+  .btn-orange { background: linear-gradient(135deg, var(--orange-light), var(--orange)); color: white; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+  .input { background: var(--input-bg); border: 1.5px solid var(--input-border); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; color: var(--text); transition: border-color 0.2s; }
+  .input:focus { border-color: var(--green-light); outline: none; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: rgba(22,163,74,0.12); color: var(--green); }
+  .badge-orange { background: rgba(234,88,12,0.1); color: var(--orange); }
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  #notif-panel { position: absolute; right: 0; top: 100%; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  .stat-card { transition: transform 0.2s, box-shadow 0.2s; }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(22,163,74,0.14); }
+
+  .ranking-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .ranking-row:last-child { border-bottom: none; }
+  .rank-num { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+
+  @keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+  .fade-in { animation: fadeUp 0.4s ease both; }
+  .fade-in-1 { animation-delay: 0.05s; }
+  .fade-in-2 { animation-delay: 0.1s; }
+  .fade-in-3 { animation-delay: 0.15s; }
+  .fade-in-4 { animation-delay: 0.2s; }
+  .fade-in-5 { animation-delay: 0.25s; }
+
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(calc(-1 * var(--sidebar-w))); }
+    #sidebar.mobile-open { transform: translateX(0); }
+    #main { margin-left: 0 !important; }
+    .hide-mobile { display: none !important; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="flex items-center gap-3 p-5 border-b" style="border-color:var(--border)">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+    </div>
+    <div>
+      <p class="font-extrabold text-sm" style="background:linear-gradient(135deg,#16a34a,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">e-Rapor</p>
+      <p class="text-xs" style="color:var(--text-subtle)">Modern Edition</p>
+    </div>
+  </div>
+  <div class="mx-3 my-3 p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15)">
+    <p class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025</p>
+    <p class="text-xs mt-0.5" style="color:var(--text-muted)">Semester Ganjil · Aktif</p>
+  </div>
+  <nav class="flex-1 overflow-y-auto py-2">
+    <p class="nav-section">Utama</p>
+    <a href="dashboard.html" class="nav-link active">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard
+    </a>
+    <p class="nav-section">Data Master</p>
+    <a href="master-lembaga.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>Data Lembaga</a>
+    <a href="master-tahunajaran.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>Tahun Ajaran</a>
+    <a href="master-kelas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>Kelas</a>
+    <a href="master-siswa.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Siswa</a>
+    <a href="master-guru.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>Guru</a>
+    <a href="master-mapel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Mata Pelajaran</a>
+    <p class="nav-section">Penilaian</p>
+    <a href="input-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Input Nilai</a>
+    <a href="rekap-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Rekap Nilai</a>
+    <p class="nav-section">Laporan</p>
+    <a href="cetak-rapor.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>Cetak Rapor</a>
+    <a href="export-excel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Export Excel</a>
+    <p class="nav-section">Sistem</p>
+    <a href="users.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Manajemen User</a>
+    <a href="log-aktivitas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>Log Aktivitas</a>
+    <a href="backup.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8 1.79 8 4"/></svg>Backup Database</a>
+  </nav>
+  <div class="p-4 border-t" style="border-color:var(--border)">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Administrator</p><p class="text-xs truncate" style="color:var(--text-muted)">admin@erapor.id</p></div>
+      <a href="index.html" class="p-1.5 rounded-lg hover:bg-red-50 text-red-400 hover:text-red-500 transition-colors" title="Logout">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg transition-colors" style="color:var(--text-muted)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="flex items-center gap-2 text-sm hide-mobile">
+      <span style="color:var(--text-muted)">e-Rapor</span>
+      <svg class="w-3.5 h-3.5" style="color:var(--text-subtle)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-semibold">Dashboard</span>
+    </div>
+    <div class="flex-1"></div>
+    <div class="relative hide-mobile">
+      <input type="text" placeholder="Cari siswa, mapel..." class="input text-xs h-8 pl-8 w-48" style="border-radius:20px" />
+      <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style="color:var(--text-subtle)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    </div>
+    <div class="relative">
+      <button onclick="document.getElementById('notif-panel').classList.toggle('hidden')" class="relative p-2 rounded-lg transition-colors" style="color:var(--text-muted)">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-orange-500 rounded-full"></span>
+      </button>
+      <div id="notif-panel" class="hidden card shadow-2xl absolute right-0 top-full w-72 mt-2 z-50" style="border-radius:16px;overflow:hidden">
+        <div class="p-4 border-b" style="border-color:var(--border)"><p class="font-bold text-sm">Notifikasi</p></div>
+        <div class="p-4 text-xs" style="color:var(--text-muted)">
+          <div class="flex gap-3 mb-3"><span class="text-green-500">✓</span><div><p class="font-semibold text-sm" style="color:var(--text)">Nilai kelas 7A dipublikasi</p><p>2 menit lalu</p></div></div>
+          <div class="flex gap-3"><span class="text-orange-500">!</span><div><p class="font-semibold text-sm" style="color:var(--text)">5 siswa belum input nilai UTS</p><p>1 jam lalu</p></div></div>
+        </div>
+      </div>
+    </div>
+    <button onclick="toggleDark()" class="p-2 rounded-lg transition-colors" style="color:var(--text-muted)">
+      <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.364 2.05a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM21 11h1a1 1 0 110 2h-1a1 1 0 110-2zM5.636 4.05a1 1 0 011.414 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707zM3 11H2a1 1 0 100 2h1a1 1 0 100-2zm14.657 8.657l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 011.414-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zm-6.364-1.343a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM12 7a5 5 0 110 10A5 5 0 0112 7z"/></svg>
+      <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+  </header>
+
+  <!-- PAGE CONTENT -->
+  <main class="p-6">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 fade-in">
+      <div>
+        <h1 class="text-2xl font-extrabold">Dashboard</h1>
+        <p class="text-sm mt-0.5" style="color:var(--text-muted)">Selamat datang, Administrator · Kamis, 7 November 2024</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <select class="input text-sm h-9 pr-8"><option>Semester Ganjil</option><option>Semester Genap</option></select>
+        <button class="btn btn-primary" onclick="showToast('Data diperbarui!','success')">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <!-- Card 1 -->
+      <div class="card stat-card p-5 fade-in fade-in-1">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(22,163,74,0.1)">
+            <svg class="w-5 h-5" style="color:var(--green)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          </div>
+          <span class="badge badge-green text-xs">+12</span>
+        </div>
+        <p class="text-3xl font-extrabold">847</p>
+        <p class="text-xs mt-1" style="color:var(--text-muted)">Total Siswa</p>
+        <div class="mt-2 h-1.5 rounded-full" style="background:var(--border)"><div class="h-1.5 rounded-full" style="background:var(--green);width:82%"></div></div>
+      </div>
+      <!-- Card 2 -->
+      <div class="card stat-card p-5 fade-in fade-in-2">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(234,88,12,0.1)">
+            <svg class="w-5 h-5" style="color:var(--orange)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <span class="badge badge-orange">Aktif</span>
+        </div>
+        <p class="text-3xl font-extrabold">54</p>
+        <p class="text-xs mt-1" style="color:var(--text-muted)">Total Guru</p>
+        <div class="mt-2 h-1.5 rounded-full" style="background:var(--border)"><div class="h-1.5 rounded-full" style="background:var(--orange);width:65%"></div></div>
+      </div>
+      <!-- Card 3 -->
+      <div class="card stat-card p-5 fade-in fade-in-3">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(59,130,246,0.1)">
+            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          </div>
+          <span class="badge" style="background:rgba(59,130,246,0.1);color:#3b82f6">24 Kelas</span>
+        </div>
+        <p class="text-3xl font-extrabold">18</p>
+        <p class="text-xs mt-1" style="color:var(--text-muted)">Mata Pelajaran</p>
+        <div class="mt-2 h-1.5 rounded-full" style="background:var(--border)"><div class="h-1.5 rounded-full" style="background:#3b82f6;width:90%"></div></div>
+      </div>
+      <!-- Card 4 -->
+      <div class="card stat-card p-5 fade-in fade-in-4">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(168,85,247,0.1)">
+            <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <span class="badge" style="background:rgba(168,85,247,0.1);color:#a855f7">78%</span>
+        </div>
+        <p class="text-3xl font-extrabold">623</p>
+        <p class="text-xs mt-1" style="color:var(--text-muted)">Rapor Tercetak</p>
+        <div class="mt-2 h-1.5 rounded-full" style="background:var(--border)"><div class="h-1.5 rounded-full" style="background:#a855f7;width:78%"></div></div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+      <!-- Bar chart -->
+      <div class="lg:col-span-2 card p-5 fade-in fade-in-2">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-sm">Rata-rata Nilai per Mata Pelajaran</h3>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Perbandingan dengan KKM · Kelas 7A</p>
+          </div>
+          <select class="input text-xs h-8">
+            <option>Kelas 7A</option><option>Kelas 7B</option><option>Kelas 8A</option>
+          </select>
+        </div>
+        <div id="chart-mapel"></div>
+      </div>
+
+      <!-- Pie chart -->
+      <div class="card p-5 fade-in fade-in-3">
+        <div class="mb-4">
+          <h3 class="font-bold text-sm">Distribusi Predikat</h3>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted)">Seluruh siswa · TA 2024/2025</p>
+        </div>
+        <div id="chart-predikat"></div>
+        <div class="mt-4 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:#16a34a"></span><span>A (Sangat Baik)</span></div>
+            <span class="font-semibold">312 (36.8%)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:#22c55e"></span><span>B (Baik)</span></div>
+            <span class="font-semibold">298 (35.2%)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:#ea580c"></span><span>C (Cukup)</span></div>
+            <span class="font-semibold">176 (20.8%)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:#ef4444"></span><span>D (Kurang)</span></div>
+            <span class="font-semibold">61 (7.2%)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Line chart + Ranking -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+      <!-- Line chart -->
+      <div class="lg:col-span-2 card p-5 fade-in fade-in-3">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-sm">Tren Nilai Rata-rata Kelas</h3>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Harian 1-4 · UTS · UAS</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="text-xs font-semibold px-3 py-1.5 rounded-lg" style="background:rgba(22,163,74,0.12);color:var(--green)">Semester ini</button>
+          </div>
+        </div>
+        <div id="chart-tren"></div>
+      </div>
+
+      <!-- Top 5 Ranking -->
+      <div class="card p-5 fade-in fade-in-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-sm">🏆 Ranking Siswa</h3>
+          <select class="input text-xs h-7 pr-6"><option>Kelas 7A</option><option>Kelas 7B</option></select>
+        </div>
+        <div class="space-y-0">
+          <div class="ranking-row">
+            <div class="rank-num" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:white">1</div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold truncate">Anisa Rahmawati</p>
+              <p class="text-xs" style="color:var(--text-muted)">NIS: 2024001</p>
+            </div>
+            <span class="text-sm font-bold" style="color:var(--green)">94.2</span>
+          </div>
+          <div class="ranking-row">
+            <div class="rank-num" style="background:linear-gradient(135deg,#9ca3af,#6b7280);color:white">2</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Budi Santoso</p><p class="text-xs" style="color:var(--text-muted)">NIS: 2024002</p></div>
+            <span class="text-sm font-bold" style="color:var(--green)">91.8</span>
+          </div>
+          <div class="ranking-row">
+            <div class="rank-num" style="background:linear-gradient(135deg,#f97316,#ea580c);color:white">3</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Citra Dewi</p><p class="text-xs" style="color:var(--text-muted)">NIS: 2024003</p></div>
+            <span class="text-sm font-bold" style="color:var(--green)">89.5</span>
+          </div>
+          <div class="ranking-row">
+            <div class="rank-num text-xs font-bold" style="background:var(--border);color:var(--text-muted)">4</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Dimas Pratama</p><p class="text-xs" style="color:var(--text-muted)">NIS: 2024004</p></div>
+            <span class="text-sm font-bold" style="color:var(--green)">87.1</span>
+          </div>
+          <div class="ranking-row">
+            <div class="rank-num text-xs font-bold" style="background:var(--border);color:var(--text-muted)">5</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Eka Putri</p><p class="text-xs" style="color:var(--text-muted)">NIS: 2024005</p></div>
+            <span class="text-sm font-bold" style="color:var(--green)">85.9</span>
+          </div>
+        </div>
+        <button class="w-full mt-3 py-2 text-xs font-semibold rounded-lg" style="background:rgba(22,163,74,0.08);color:var(--green)">Lihat semua peringkat →</button>
+      </div>
+    </div>
+
+    <!-- Remedial & Recent activity -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Remedial -->
+      <div class="card p-5 fade-in fade-in-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-sm">⚠️ Siswa Remedial</h3>
+          <span class="badge badge-orange">Di bawah KKM</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table style="width:100%;font-size:12.5px">
+            <thead><tr>
+              <th style="padding:8px 12px;text-align:left;color:var(--text-subtle);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Siswa</th>
+              <th style="padding:8px 12px;text-align:left;color:var(--text-subtle);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Mapel</th>
+              <th style="padding:8px 12px;text-align:left;color:var(--text-subtle);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Nilai</th>
+              <th style="padding:8px 12px;text-align:left;color:var(--text-subtle);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">KKM</th>
+            </tr></thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px">Fahmi A.</td><td style="padding:9px 12px">Matematika</td><td style="padding:9px 12px"><span style="background:rgba(239,68,68,0.1);color:#ef4444;padding:2px 8px;border-radius:99px;font-weight:600">54</span></td><td style="padding:9px 12px;color:var(--text-muted)">70</td></tr>
+              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px">Gita P.</td><td style="padding:9px 12px">IPA</td><td style="padding:9px 12px"><span style="background:rgba(239,68,68,0.1);color:#ef4444;padding:2px 8px;border-radius:99px;font-weight:600">61</span></td><td style="padding:9px 12px;color:var(--text-muted)">70</td></tr>
+              <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 12px">Hendra K.</td><td style="padding:9px 12px">B. Inggris</td><td style="padding:9px 12px"><span style="background:rgba(234,88,12,0.1);color:var(--orange);padding:2px 8px;border-radius:99px;font-weight:600">68</span></td><td style="padding:9px 12px;color:var(--text-muted)">70</td></tr>
+              <tr><td style="padding:9px 12px">Indah S.</td><td style="padding:9px 12px">Matematika</td><td style="padding:9px 12px"><span style="background:rgba(239,68,68,0.1);color:#ef4444;padding:2px 8px;border-radius:99px;font-weight:600">50</span></td><td style="padding:9px 12px;color:var(--text-muted)">70</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent activity -->
+      <div class="card p-5 fade-in fade-in-5">
+        <h3 class="font-bold text-sm mb-4">🕐 Aktivitas Terbaru</h3>
+        <div class="space-y-0 relative">
+          <div class="absolute left-3.5 top-0 bottom-0 w-px" style="background:var(--border)"></div>
+          <div class="flex gap-4 pb-4 relative">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs flex-shrink-0 z-10" style="background:rgba(22,163,74,0.12);color:var(--green)">✓</div>
+            <div><p class="text-sm font-semibold">Input nilai UTS Matematika 7A</p><p class="text-xs" style="color:var(--text-muted)">Bu Sri · 14:32 · Hari ini</p></div>
+          </div>
+          <div class="flex gap-4 pb-4 relative">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs flex-shrink-0 z-10" style="background:rgba(59,130,246,0.12);color:#3b82f6">+</div>
+            <div><p class="text-sm font-semibold">Siswa baru ditambahkan</p><p class="text-xs" style="color:var(--text-muted)">Admin · 13:15 · Hari ini</p></div>
+          </div>
+          <div class="flex gap-4 pb-4 relative">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs flex-shrink-0 z-10" style="background:rgba(234,88,12,0.1);color:var(--orange)">↓</div>
+            <div><p class="text-sm font-semibold">Export Excel kelas 8B</p><p class="text-xs" style="color:var(--text-muted)">Pak Budi · 11:20 · Hari ini</p></div>
+          </div>
+          <div class="flex gap-4 relative">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs flex-shrink-0 z-10" style="background:rgba(168,85,247,0.12);color:#a855f7">📄</div>
+            <div><p class="text-sm font-semibold">Rapor 7C dicetak (35 siswa)</p><p class="text-xs" style="color:var(--text-muted)">Admin · 09:45 · Kemarin</p></div>
+          </div>
+        </div>
+        <a href="log-aktivitas.html" class="block w-full mt-3 py-2 text-xs font-semibold text-center rounded-lg" style="background:rgba(22,163,74,0.08);color:var(--green)">Lihat semua aktivitas →</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px"></div>
+
+<script>
+  function toggleSidebar() {
+    const s = document.getElementById('sidebar');
+    const m = document.getElementById('main');
+    if (window.innerWidth < 768) { s.classList.toggle('mobile-open'); }
+    else { s.classList.toggle('collapsed'); m.classList.toggle('expanded'); }
+  }
+  function toggleDark() {
+    document.documentElement.classList.toggle('dark');
+    localStorage.setItem('dark', document.documentElement.classList.contains('dark'));
+    initCharts();
+  }
+  if (localStorage.getItem('dark') === 'true') document.documentElement.classList.add('dark');
+
+  function showToast(msg, type='success') {
+    const t = document.createElement('div');
+    const color = type === 'success' ? '#16a34a' : '#ef4444';
+    t.style.cssText = `background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.1);min-width:280px;color:var(--text)`;
+    t.innerHTML = `<span style="color:${color}">${type==='success'?'✓':'✗'}</span>${msg}`;
+    document.getElementById('toast-container').appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  function isDark() { return document.documentElement.classList.contains('dark'); }
+
+  function initCharts() {
+    const textColor = isDark() ? '#7abd8e' : '#4b7a5a';
+    const gridColor = isDark() ? '#1a3524' : '#dcfce7';
+
+    // Bar chart
+    document.getElementById('chart-mapel').innerHTML = '';
+    new ApexCharts(document.getElementById('chart-mapel'), {
+      series: [
+        { name: 'Rata-rata Kelas', data: [78, 82, 75, 88, 71, 85, 79, 83, 76] },
+        { name: 'KKM', data: [70, 70, 70, 70, 70, 70, 70, 70, 70] }
+      ],
+      chart: { type: 'bar', height: 220, toolbar: { show: false }, background: 'transparent' },
+      colors: ['#16a34a', '#ea580c'],
+      plotOptions: { bar: { columnWidth: '55%', borderRadius: 4, borderRadiusApplication: 'end' } },
+      dataLabels: { enabled: false },
+      stroke: { show: true, width: [0, 2], colors: ['transparent', '#ea580c'] },
+      xaxis: { categories: ['MTK', 'IPA', 'IPS', 'B.Ind', 'B.Ing', 'PPKn', 'PAI', 'PJOK', 'Seni'], labels: { style: { colors: textColor, fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+      yaxis: { min: 0, max: 100, labels: { style: { colors: textColor, fontSize: '11px' } } },
+      grid: { borderColor: gridColor, strokeDashArray: 4 },
+      legend: { position: 'top', horizontalAlign: 'right', labels: { colors: textColor }, fontSize: '12px' },
+      theme: { mode: isDark() ? 'dark' : 'light' },
+      tooltip: { theme: isDark() ? 'dark' : 'light' }
+    }).render();
+
+    // Pie chart
+    document.getElementById('chart-predikat').innerHTML = '';
+    new ApexCharts(document.getElementById('chart-predikat'), {
+      series: [312, 298, 176, 61],
+      chart: { type: 'donut', height: 180, background: 'transparent' },
+      colors: ['#16a34a', '#22c55e', '#ea580c', '#ef4444'],
+      labels: ['A (86-100)', 'B (71-85)', 'C (56-70)', 'D (≤55)'],
+      dataLabels: { enabled: false },
+      legend: { show: false },
+      plotOptions: { pie: { donut: { size: '70%', labels: { show: true, total: { show: true, label: 'Total', color: textColor, formatter: () => '847' } } } } },
+      theme: { mode: isDark() ? 'dark' : 'light' },
+      tooltip: { theme: isDark() ? 'dark' : 'light' }
+    }).render();
+
+    // Line chart
+    document.getElementById('chart-tren').innerHTML = '';
+    new ApexCharts(document.getElementById('chart-tren'), {
+      series: [
+        { name: 'Kelas 7A', data: [76, 78, 80, 77, 79, 83] },
+        { name: 'Kelas 7B', data: [72, 74, 76, 73, 75, 78] },
+        { name: 'Kelas 8A', data: [80, 82, 84, 81, 85, 88] }
+      ],
+      chart: { type: 'line', height: 230, toolbar: { show: false }, background: 'transparent' },
+      colors: ['#16a34a', '#22c55e', '#ea580c'],
+      stroke: { curve: 'smooth', width: 2.5 },
+      markers: { size: 4, strokeWidth: 0 },
+      xaxis: { categories: ['H1', 'H2', 'H3', 'H4', 'UTS', 'UAS'], labels: { style: { colors: textColor, fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+      yaxis: { min: 60, max: 100, labels: { style: { colors: textColor, fontSize: '11px' } } },
+      grid: { borderColor: gridColor, strokeDashArray: 4 },
+      legend: { position: 'top', horizontalAlign: 'right', labels: { colors: textColor }, fontSize: '12px' },
+      theme: { mode: isDark() ? 'dark' : 'light' },
+      tooltip: { theme: isDark() ? 'dark' : 'light' }
+    }).render();
+  }
+
+  window.addEventListener('load', initCharts);
+</script>
+</body>
+</html>

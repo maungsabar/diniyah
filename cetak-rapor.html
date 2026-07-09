@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cetak Rapor – e-Rapor Modern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+<style>
+  :root{--green:#16a34a;--green-light:#22c55e;--green-dark:#15803d;--orange:#ea580c;--orange-light:#f97316;--sidebar-w:260px;--bg:#f0fdf4;--surface:#ffffff;--border:#dcfce7;--text:#14532d;--text-muted:#4b7a5a;--text-subtle:#86b899;--card:#ffffff;--card-border:#d1fae5;--input-bg:#f7fdf9;--input-border:#bbf7d0;}
+  html.dark{--bg:#080f0a;--surface:#0d1f12;--border:#1a3524;--text:#e2f5e9;--text-muted:#7abd8e;--text-subtle:#3d6b4f;--card:#0f2416;--card-border:#1e4530;--input-bg:#0d1f12;--input-border:#1e4530;}
+  *{font-family:'Plus Jakarta Sans',sans-serif;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);margin:0;}
+  #sidebar{position:fixed;left:0;top:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1.5px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform 0.3s;}
+  #sidebar.collapsed{transform:translateX(calc(-1 * var(--sidebar-w)));}
+  #main{margin-left:var(--sidebar-w);transition:margin-left 0.3s;min-height:100vh;}
+  #main.expanded{margin-left:0;}
+  .nav-link{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all 0.15s;margin:1px 8px;text-decoration:none;}
+  .nav-link:hover{background:rgba(22,163,74,0.08);color:var(--green);}
+  .nav-link.active{background:linear-gradient(135deg,rgba(22,163,74,0.15),rgba(22,163,74,0.08));color:var(--green);font-weight:600;}
+  .nav-icon{width:18px;height:18px;flex-shrink:0;}
+  .nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-subtle);padding:12px 24px 4px;}
+  #topbar{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 24px;height:64px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+  .card{background:var(--card);border:1.5px solid var(--card-border);border-radius:16px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;border:none;}
+  .btn-sm{padding:5px 12px;font-size:12px;border-radius:8px;}
+  .btn-primary{background:linear-gradient(135deg,var(--green),var(--green-dark));color:white;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(22,163,74,0.35);}
+  .btn-orange{background:linear-gradient(135deg,var(--orange-light),var(--orange));color:white;}
+  .btn-orange:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(234,88,12,0.35);}
+  .btn-ghost{background:transparent;color:var(--text-muted);border:1.5px solid var(--border);}
+  .btn-ghost:hover{background:rgba(22,163,74,0.06);color:var(--green);}
+  .input{background:var(--input-bg);border:1.5px solid var(--input-border);border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--text);width:100%;transition:border-color 0.2s;}
+  .input:focus{border-color:var(--green-light);outline:none;}
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;}
+  #toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+  ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+  @media(max-width:768px){#sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));}#sidebar.mobile-open{transform:translateX(0);}#main{margin-left:0!important;}.hide-mobile{display:none!important;}}
+
+  /* Rapor preview styles */
+  .rapor-paper {
+    background: white;
+    color: #1a1a1a;
+    font-family: 'Times New Roman', serif;
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 32px 36px;
+    border-radius: 8px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .rapor-paper table { width:100%; border-collapse:collapse; }
+  .rapor-paper th, .rapor-paper td { border:1px solid #333; padding:5px 8px; font-size:12px; }
+  .rapor-paper th { background:#e8f5e9; font-weight:700; text-align:center; }
+  .rapor-paper .section-title { font-weight:700; font-size:13px; margin:12px 0 6px; text-transform:uppercase; border-bottom:2px solid #333; padding-bottom:4px; }
+  .rapor-paper .header-sekolah { text-align:center; border:3px solid #333; padding:10px; margin-bottom:14px; border-radius:4px; }
+  .rapor-paper .school-name { font-size:17px; font-weight:900; text-transform:uppercase; letter-spacing:0.03em; }
+  .rapor-paper .kop-line { height:4px; background:linear-gradient(90deg,#16a34a,#ea580c); margin-bottom:14px; border-radius:2px; }
+
+  .siswa-card { cursor:pointer; transition:all 0.15s; }
+  .siswa-card:hover { background:rgba(22,163,74,0.05); }
+  .siswa-card.selected { background:rgba(22,163,74,0.1); border-left:3px solid var(--green); }
+
+  @media print {
+    body * { visibility: hidden; }
+    #rapor-preview, #rapor-preview * { visibility: visible; }
+    #rapor-preview { position:fixed; left:0; top:0; width:100%; }
+    .rapor-paper { box-shadow:none; max-width:100%; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="flex items-center gap-3 p-5 border-b" style="border-color:var(--border)">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+    </div>
+    <div>
+      <p class="font-extrabold text-sm" style="background:linear-gradient(135deg,#16a34a,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">e-Rapor</p>
+      <p class="text-xs" style="color:var(--text-subtle)">Modern Edition</p>
+    </div>
+  </div>
+  <div class="mx-3 my-3 p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15)">
+    <p class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025</p>
+    <p class="text-xs mt-0.5" style="color:var(--text-muted)">Semester Ganjil · Aktif</p>
+  </div>
+  <nav class="flex-1 overflow-y-auto py-2">
+    <p class="nav-section">Utama</p>
+    <a href="dashboard.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard</a>
+    <p class="nav-section">Data Master</p>
+    <a href="master-siswa.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Siswa</a>
+    <a href="master-guru.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Guru</a>
+    <a href="master-mapel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Mata Pelajaran</a>
+    <p class="nav-section">Penilaian</p>
+    <a href="input-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Input Nilai</a>
+    <a href="rekap-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Rekap Nilai</a>
+    <p class="nav-section">Laporan</p>
+    <a href="cetak-rapor.html" class="nav-link active"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>Cetak Rapor</a>
+    <a href="export-excel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Export Excel</a>
+    <p class="nav-section">Sistem</p>
+    <a href="users.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Manajemen User</a>
+    <a href="log-aktivitas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>Log Aktivitas</a>
+    <a href="backup.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8 1.79 8 4"/></svg>Backup Database</a>
+  </nav>
+  <div class="p-4 border-t" style="border-color:var(--border)">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Administrator</p><p class="text-xs truncate" style="color:var(--text-muted)">admin@erapor.id</p></div>
+      <a href="index.html" class="p-1.5 rounded-lg text-red-400 hover:text-red-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></a>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <header id="topbar">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg" style="color:var(--text-muted)"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="flex items-center gap-2 text-sm hide-mobile" style="color:var(--text-muted)">
+      e-Rapor <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-semibold" style="color:var(--text)">Cetak Rapor</span>
+    </div>
+    <div class="flex-1"></div>
+    <button onclick="toggleDark()" class="p-2 rounded-lg" style="color:var(--text-muted)">
+      <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.364 2.05a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM21 11h1a1 1 0 110 2h-1a1 1 0 110-2zM3 11H2a1 1 0 100 2h1a1 1 0 100-2zm14.657 8.657l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 011.414-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zm-6.364-1.343a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM12 7a5 5 0 110 10A5 5 0 0112 7z"/></svg>
+      <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+  </header>
+
+  <main class="p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold">Cetak Rapor</h1>
+        <p class="text-sm mt-0.5" style="color:var(--text-muted)">Preview & download rapor per siswa dalam format PDF</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-ghost" onclick="cetakSemua()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Cetak Semua (32)
+        </button>
+        <button class="btn btn-orange" onclick="downloadPDF()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Download PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Left panel: selector -->
+      <div class="space-y-4">
+        <!-- Filters -->
+        <div class="card p-4 space-y-3">
+          <h3 class="font-bold text-sm">Filter & Pilih Siswa</h3>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Kelas</label>
+            <select class="input text-sm h-9" onchange="filterSiswa(this.value)">
+              <option value="">Semua Kelas</option>
+              <option value="7A" selected>7A</option><option value="7B">7B</option>
+              <option value="8A">8A</option><option value="8B">8B</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Template Rapor</label>
+            <select id="template" class="input text-sm h-9">
+              <option value="k13">Kurikulum 2013 (K-13)</option>
+              <option value="merdeka">Kurikulum Merdeka</option>
+            </select>
+          </div>
+          <div class="relative">
+            <input type="text" placeholder="Cari siswa..." class="input text-sm h-9 pl-8" oninput="searchSiswa(this.value)" />
+            <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style="color:var(--text-subtle)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+        </div>
+
+        <!-- Siswa list -->
+        <div class="card overflow-hidden">
+          <div class="p-3 border-b flex items-center justify-between" style="border-color:var(--card-border)">
+            <p class="font-semibold text-xs">Daftar Siswa – 7A</p>
+            <span class="badge badge-green text-xs">32 siswa</span>
+          </div>
+          <div class="max-h-96 overflow-y-auto" id="siswa-list">
+            <!-- Generated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right panel: preview -->
+      <div class="lg:col-span-2">
+        <!-- Lembaga info bar -->
+        <div id="lembaga-info-bar" class="card p-3 mb-4" style="background:rgba(22,163,74,0.04)">
+          <!-- populated by JS -->
+        </div>
+
+        <div class="card p-4 mb-4">
+          <div class="flex items-center justify-between flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center text-white font-bold" id="preview-initials">AR</div>
+              <div>
+                <p class="font-bold text-sm" id="preview-name">Anisa Rahmawati</p>
+                <p class="text-xs" style="color:var(--text-muted)" id="preview-info">NIS: 2024001 · Kelas 7A</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn btn-sm btn-ghost" onclick="window.print()">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                Cetak
+              </button>
+              <button class="btn btn-sm btn-primary" onclick="downloadPDF()">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                PDF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rapor preview -->
+        <div id="rapor-preview" class="overflow-auto" style="max-height:700px">
+          <div class="rapor-paper" id="rapor-content">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;"></div>
+
+<script>
+  function toggleSidebar(){const s=document.getElementById('sidebar'),m=document.getElementById('main');if(window.innerWidth<768)s.classList.toggle('mobile-open');else{s.classList.toggle('collapsed');m.classList.toggle('expanded');}}
+  function toggleDark(){document.documentElement.classList.toggle('dark');localStorage.setItem('dark',document.documentElement.classList.contains('dark'));}
+  if(localStorage.getItem('dark')==='true')document.documentElement.classList.add('dark');
+  function showToast(msg,type='success'){const t=document.createElement('div');const c=type==='success'?'#16a34a':'#ef4444';t.style.cssText=`background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.1);color:var(--text);max-width:340px`;t.innerHTML=`<span style="color:${c};font-size:16px">${type==='success'?'✓':'✗'}</span><span>${msg}</span>`;document.getElementById('toast-container').appendChild(t);setTimeout(()=>t.remove(),3500);}
+
+  const siswaSample = [
+    {id:1,nama:'Anisa Rahmawati',nis:'2024001',kelas:'7A'},
+    {id:2,nama:'Budi Santoso',nis:'2024002',kelas:'7A'},
+    {id:3,nama:'Citra Dewi',nis:'2024003',kelas:'7A'},
+    {id:4,nama:'Dimas Pratama',nis:'2024004',kelas:'7A'},
+    {id:5,nama:'Eka Putri',nis:'2024005',kelas:'7A'},
+    {id:6,nama:'Fahmi Ardiansyah',nis:'2024006',kelas:'7A'},
+    {id:7,nama:'Gita Permata',nis:'2024007',kelas:'7A'},
+    {id:8,nama:'Hendra K.',nis:'2024008',kelas:'7A'},
+  ];
+
+  let selectedSiswa = siswaSample[0];
+
+  const nilaiData = [
+    {mapel:'Pendidikan Agama Islam & BP', kkm:70, pengetahuan:88, predikat:'A', keterampilan:86},
+    {mapel:'PPKn', kkm:70, pengetahuan:82, predikat:'B', keterampilan:84},
+    {mapel:'Bahasa Indonesia', kkm:70, pengetahuan:91, predikat:'A', keterampilan:89},
+    {mapel:'Matematika', kkm:70, pengetahuan:78, predikat:'B', keterampilan:76},
+    {mapel:'IPA', kkm:70, pengetahuan:85, predikat:'B', keterampilan:83},
+    {mapel:'IPS', kkm:70, pengetahuan:80, predikat:'B', keterampilan:82},
+    {mapel:'Bahasa Inggris', kkm:70, pengetahuan:87, predikat:'A', keterampilan:85},
+    {mapel:'Seni Budaya', kkm:70, pengetahuan:90, predikat:'A', keterampilan:92},
+    {mapel:'PJOK', kkm:70, pengetahuan:88, predikat:'A', keterampilan:90},
+    {mapel:'Informatika', kkm:70, pengetahuan:86, predikat:'A', keterampilan:87},
+  ];
+
+  function renderSiswaList(list) {
+    document.getElementById('siswa-list').innerHTML = list.map(s => {
+      const initials = s.nama.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+      const sel = selectedSiswa && selectedSiswa.id === s.id;
+      return `<div class="siswa-card p-3 flex items-center gap-3 border-b ${sel?'selected':''}" style="border-color:var(--card-border)" onclick="selectSiswa(${s.id})">
+        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#16a34a,#15803d);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">${initials}</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold truncate">${s.nama}</p>
+          <p class="text-xs" style="color:var(--text-muted)">${s.nis} · ${s.kelas}</p>
+        </div>
+        ${sel ? '<svg class="w-4 h-4 flex-shrink-0" style="color:var(--green)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function selectSiswa(id) {
+    selectedSiswa = siswaSample.find(s => s.id === id);
+    renderSiswaList(siswaSample);
+    renderRapor();
+    const initials = selectedSiswa.nama.split(' ').map(w=>w[0]).slice(0,2).join('');
+    document.getElementById('preview-initials').textContent = initials;
+    document.getElementById('preview-name').textContent = selectedSiswa.nama;
+    document.getElementById('preview-info').textContent = `NIS: ${selectedSiswa.nis} · Kelas ${selectedSiswa.kelas}`;
+  }
+
+  function getPredikat(n){
+    if(n>=86)return'A';if(n>=71)return'B';if(n>=56)return'C';return'D';
+  }
+  function getDesk(mapel,n){
+    if(n>=86)return`Sangat baik dalam memahami dan menerapkan konsep ${mapel}`;
+    if(n>=71)return`Baik dalam memahami konsep ${mapel}`;
+    if(n>=56)return`Cukup dalam memahami konsep ${mapel}, perlu peningkatan`;
+    return`Perlu bimbingan lebih lanjut dalam ${mapel}`;
+  }
+
+  /* ── Load lembaga data from localStorage (set via master-lembaga.html) ── */
+  function getLembaga(){
+    const saved = localStorage.getItem('erapor_lembaga_data');
+    if(saved){try{return JSON.parse(saved);}catch(e){}}
+    return {
+      namaLembaga:'SMP Negeri 1 Kota Bandung',
+      jenis:'SMP Negeri',
+      akreditasi:'A',
+      nsm:'',
+      npsn:'20219254',
+      alamat:'Jl. Rajawali No. 5, Kota Bandung, Jawa Barat 40172',
+      telp:'(022) 4203861',
+      fax:'',
+      email:'smpn1bdg@disdik.jabarprov.go.id',
+      website:'www.smpn1bandung.sch.id',
+      kota:'Kota Bandung',
+      provinsi:'Jawa Barat',
+      namaPimpinan:'Dra. Sri Mulyani, M.Pd',
+      nipPimpinan:'19680312 199403 2 004',
+      jabatanPimpinan:'Kepala Sekolah',
+      kotaTTD:'Bandung',
+      tglMode:'akhir-semester',
+      tglManual:'',
+      instansiAtasan:'Dinas Pendidikan Kota Bandung',
+      kalimatKop:'',
+      warnaKop1:'#16a34a',
+      warnaKop2:'#ea580c',
+      logoPos:'kiri',
+      logoDataUrl:null,
+    };
+  }
+
+  /* ── Build kop rapor HTML from lembaga data ── */
+  function buildKopRapor(lb){
+    const w1=lb.warnaKop1||'#16a34a', w2=lb.warnaKop2||'#ea580c';
+    const metaParts=[];
+    if(lb.akreditasi) metaParts.push(`Terakreditasi ${lb.akreditasi}`);
+    if(lb.npsn) metaParts.push(`NPSN: ${lb.npsn}`);
+    if(lb.nsm)  metaParts.push(`NSM: ${lb.nsm}`);
+    const kontakParts=[];
+    if(lb.telp)  kontakParts.push(`Telp. ${lb.telp}`);
+    if(lb.fax)   kontakParts.push(`Fax. ${lb.fax}`);
+    if(lb.email) kontakParts.push(`Email: ${lb.email}`);
+    if(lb.website) kontakParts.push(lb.website);
+
+    const logoHtml = lb.logoDataUrl
+      ? `<img src="${lb.logoDataUrl}" style="max-width:56px;max-height:56px;object-fit:contain" alt="Logo"/>`
+      : `<span style="font-size:32px">🏛️</span>`;
+
+    const logoBox = `<div style="width:64px;height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1px solid #ccc;border-radius:4px">${logoHtml}</div>`;
+
+    const textBlock = `
+      <div style="flex:1;text-align:center">
+        ${lb.instansiAtasan ? `<p style="font-size:10.5px;margin-bottom:1px">${lb.instansiAtasan}</p>` : ''}
+        <p style="font-size:17px;font-weight:900;text-transform:uppercase;letter-spacing:0.02em;margin:2px 0">${lb.namaLembaga||'NAMA LEMBAGA'}</p>
+        ${lb.alamat ? `<p style="font-size:10.5px;margin-top:2px;color:#444">${lb.alamat}</p>` : ''}
+        ${kontakParts.length ? `<p style="font-size:10.5px;color:#444;margin-top:1px">${kontakParts.join(' · ')}</p>` : ''}
+        ${metaParts.length ? `<p style="font-size:10px;color:#666;margin-top:2px">${metaParts.join(' · ')}</p>` : ''}
+        ${lb.kalimatKop ? `<p style="font-size:10px;color:#666">${lb.kalimatKop}</p>` : ''}
+      </div>`;
+
+    const logoPos = lb.logoPos||'kiri';
+    let inner;
+    if(logoPos==='tengah')      inner = textBlock;
+    else if(logoPos==='kanan')  inner = textBlock + logoBox;
+    else                        inner = logoBox + textBlock;
+
+    return `
+      <div style="height:4px;background:linear-gradient(90deg,${w1},${w2});margin-bottom:14px;border-radius:2px"></div>
+      <div style="text-align:center;border:2.5px solid #333;padding:10px 12px;margin-bottom:14px;border-radius:4px;display:flex;align-items:center;gap:14px">
+        ${inner}
+      </div>`;
+  }
+
+  /* ── Format tanggal TTD ── */
+  function buildTglTTD(lb){
+    const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const kota = lb.kotaTTD||'___________';
+    let tgl;
+    const mode = lb.tglMode||'akhir-semester';
+    if(mode==='manual' && lb.tglManual){
+      const d=new Date(lb.tglManual);
+      tgl=isNaN(d)?'____________':`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    } else if(mode==='auto'){
+      const now=new Date();
+      tgl=`${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    } else {
+      tgl='20 Desember 2024'; // akhir semester aktif
+    }
+    return `${kota}, ${tgl}`;
+  }
+
+  /* ── Build TTD section ── */
+  function buildTTDRapor(lb, waliKelas='Drs. Ahmad Fauzi, M.Pd', nipWali='19750504 200312 1 005'){
+    const tglStr = buildTglTTD(lb);
+    const jabatan = lb.jabatanPimpinan||'Kepala Sekolah';
+    return `
+      <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;font-size:12px">
+        <div>
+          <p>Mengetahui,</p>
+          <p>Orang Tua / Wali</p>
+          <div style="height:55px"></div>
+          <p style="border-top:1px solid #333;padding-top:4px">_______________________</p>
+        </div>
+        <div>
+          <p>${tglStr}</p>
+          <p>Wali Kelas VII A</p>
+          <div style="height:55px"></div>
+          <p style="border-top:1px solid #333;padding-top:4px">${waliKelas}</p>
+          <p style="font-size:11px">NIP. ${nipWali}</p>
+        </div>
+        <div>
+          <p>${tglStr}</p>
+          <p>${jabatan},</p>
+          <div style="height:55px"></div>
+          <p style="border-top:1px solid #333;padding-top:4px;font-weight:700">${lb.namaPimpinan||'_______________________'}</p>
+          <p style="font-size:11px">NIP. ${lb.nipPimpinan||'_______________________'}</p>
+        </div>
+      </div>`;
+  }
+
+  function renderRapor() {
+    if (!selectedSiswa) return;
+    const s = selectedSiswa;
+    const lb = getLembaga();
+    const rataKet = (nilaiData.reduce((a,b)=>a+b.keterampilan,0)/nilaiData.length).toFixed(1);
+    const rataP = (nilaiData.reduce((a,b)=>a+b.pengetahuan,0)/nilaiData.length).toFixed(1);
+
+    document.getElementById('rapor-content').innerHTML = `
+      ${buildKopRapor(lb)}
+
+      <div style="text-align:center;margin-bottom:14px">
+        <p style="font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em">Laporan Hasil Belajar Peserta Didik</p>
+        <p style="font-size:12px;margin-top:2px">(Rapor)</p>
+        <p style="font-size:11.5px;color:#555;margin-top:2px">Semester Ganjil · Tahun Pelajaran 2024/2025</p>
+      </div>
+
+      <!-- Identitas -->
+      <div class="section-title">A. Identitas Peserta Didik</div>
+      <table style="margin-bottom:12px">
+        <tr>
+          <td style="border:none;width:50%;padding:3px 0">
+            <table style="width:100%">
+              <tr><td style="border:none;width:45%;padding:2px 0;font-weight:600">Nama</td><td style="border:none;padding:2px 0">: ${s.nama}</td></tr>
+              <tr><td style="border:none;padding:2px 0;font-weight:600">NIS / NISN</td><td style="border:none;padding:2px 0">: ${s.nis} / 0123456789</td></tr>
+              <tr><td style="border:none;padding:2px 0;font-weight:600">Kelas</td><td style="border:none;padding:2px 0">: VII A</td></tr>
+              <tr><td style="border:none;padding:2px 0;font-weight:600">Fase</td><td style="border:none;padding:2px 0">: D</td></tr>
+            </table>
+          </td>
+          <td style="border:none;width:50%;padding:3px 0 3px 16px">
+            <table style="width:100%">
+              <tr><td style="border:none;width:45%;padding:2px 0;font-weight:600">Tempat, Tgl Lahir</td><td style="border:none;padding:2px 0">: Bandung, 12 Jan 2012</td></tr>
+              <tr><td style="border:none;padding:2px 0;font-weight:600">Alamat</td><td style="border:none;padding:2px 0">: Jl. Merdeka No. 10, Bandung</td></tr>
+              <tr><td style="border:none;padding:2px 0;font-weight:600">Nama Ayah</td><td style="border:none;padding:2px 0">: Bpk. Rahmat</td></tr>
+              <tr><td style="border:none;padding:2px 0;font-weight:600">Nama Ibu</td><td style="border:none;padding:2px 0">: Ibu Sari</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <!-- Nilai Akademik -->
+      <div class="section-title">B. Hasil Capaian Pembelajaran</div>
+      <table style="margin-bottom:4px">
+        <thead>
+          <tr>
+            <th style="width:30px">No</th>
+            <th style="text-align:left">Mata Pelajaran</th>
+            <th style="width:36px">KKM</th>
+            <th style="width:52px">Nilai P</th>
+            <th style="width:36px">Pred</th>
+            <th style="width:52px">Nilai K</th>
+            <th style="width:36px">Pred</th>
+            <th style="text-align:left">Deskripsi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${nilaiData.map((n,i) => `
+          <tr>
+            <td style="text-align:center">${i+1}</td>
+            <td>${n.mapel}</td>
+            <td style="text-align:center">${n.kkm}</td>
+            <td style="text-align:center;font-weight:700;color:${n.pengetahuan>=n.kkm?'#16a34a':'#ef4444'}">${n.pengetahuan}</td>
+            <td style="text-align:center;font-weight:700">${getPredikat(n.pengetahuan)}</td>
+            <td style="text-align:center;font-weight:700;color:${n.keterampilan>=n.kkm?'#16a34a':'#ef4444'}">${n.keterampilan}</td>
+            <td style="text-align:center;font-weight:700">${getPredikat(n.keterampilan)}</td>
+            <td style="font-size:11px">${getDesk(n.mapel,n.pengetahuan)}</td>
+          </tr>`).join('')}
+          <tr style="background:#f0fdf4;font-weight:700">
+            <td colspan="3" style="text-align:right;padding-right:8px">Rata-rata:</td>
+            <td style="text-align:center">${rataP}</td>
+            <td style="text-align:center">${getPredikat(parseFloat(rataP))}</td>
+            <td style="text-align:center">${rataKet}</td>
+            <td style="text-align:center">${getPredikat(parseFloat(rataKet))}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Sikap & Ketidakhadiran -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <div class="section-title">C. Nilai Sikap</div>
+          <table>
+            <tr><th style="text-align:left">Aspek</th><th>Nilai</th><th>Deskripsi</th></tr>
+            <tr><td>Sikap Spiritual</td><td style="text-align:center;font-weight:700">SB</td><td style="font-size:11px">Menunjukkan sikap spiritual yang sangat baik</td></tr>
+            <tr><td>Sikap Sosial</td><td style="text-align:center;font-weight:700">B</td><td style="font-size:11px">Berperilaku jujur, disiplin, dan bertanggung jawab</td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="section-title">D. Ketidakhadiran</div>
+          <table>
+            <tr><th>Keterangan</th><th>Jumlah (hari)</th></tr>
+            <tr><td>Sakit</td><td style="text-align:center">2</td></tr>
+            <tr><td>Izin</td><td style="text-align:center">1</td></tr>
+            <tr><td>Tanpa Keterangan</td><td style="text-align:center;font-weight:700;color:#ef4444">0</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Catatan wali kelas -->
+      <div style="margin-top:12px">
+        <div class="section-title">E. Catatan Wali Kelas</div>
+        <div style="border:1px solid #333;padding:8px;min-height:50px;font-size:12px;line-height:1.6">
+          ${s.nama} menunjukkan perkembangan yang sangat baik dalam proses pembelajaran semester ini. Aktif berpartisipasi dalam kegiatan kelas dan memiliki semangat belajar yang tinggi. Harap terus dipertahankan dan ditingkatkan pada semester berikutnya.
+        </div>
+      </div>
+
+      ${buildTTDRapor(lb)}
+    `;
+
+    // Also update the preview header name in the left panel
+    updateHeaderInfoBar(lb);
+  }
+
+  /* ── Show lembaga info bar above the rapor preview ── */
+  function updateHeaderInfoBar(lb){
+    const bar = document.getElementById('lembaga-info-bar');
+    if(!bar) return;
+    bar.innerHTML = `
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <span class="font-bold" style="color:var(--green)">🏛️ ${lb.namaLembaga||'Nama Lembaga Belum Diset'}</span>
+        ${lb.npsn?`<span style="color:var(--text-muted)">NPSN: <strong>${lb.npsn}</strong></span>`:''}
+        ${lb.nsm?`<span style="color:var(--text-muted)">NSM: <strong>${lb.nsm}</strong></span>`:''}
+        <a href="master-lembaga.html" class="ml-auto text-xs font-semibold" style="color:var(--orange)">✏️ Edit Data Lembaga →</a>
+      </div>`;
+  }
+
+  function filterSiswa(kelas) {
+    const filtered = kelas ? siswaSample.filter(s=>s.kelas===kelas) : siswaSample;
+    renderSiswaList(filtered);
+  }
+  function searchSiswa(q) {
+    const filtered = siswaSample.filter(s=>s.nama.toLowerCase().includes(q.toLowerCase()));
+    renderSiswaList(filtered);
+  }
+  function cetakSemua() {
+    showToast('Mengantri cetak 32 rapor… Job ID #1042','success');
+  }
+  function downloadPDF() {
+    showToast('Mengunduh PDF rapor '+selectedSiswa.nama+'…','success');
+    setTimeout(()=>showToast('PDF berhasil diunduh!','success'),2000);
+  }
+
+  renderSiswaList(siswaSample);
+  renderRapor();
+</script>
+</body>
+</html>

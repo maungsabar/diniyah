@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Master Guru – e-Rapor Modern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+<style>
+  :root{--green:#16a34a;--green-light:#22c55e;--green-dark:#15803d;--orange:#ea580c;--orange-light:#f97316;--sidebar-w:260px;--bg:#f0fdf4;--surface:#ffffff;--border:#dcfce7;--text:#14532d;--text-muted:#4b7a5a;--text-subtle:#86b899;--card:#ffffff;--card-border:#d1fae5;--input-bg:#f7fdf9;--input-border:#bbf7d0;}
+  html.dark{--bg:#080f0a;--surface:#0d1f12;--border:#1a3524;--text:#e2f5e9;--text-muted:#7abd8e;--text-subtle:#3d6b4f;--card:#0f2416;--card-border:#1e4530;--input-bg:#0d1f12;--input-border:#1e4530;}
+  *{font-family:'Plus Jakarta Sans',sans-serif;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);margin:0;}
+  #sidebar{position:fixed;left:0;top:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1.5px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform 0.3s;}
+  #sidebar.collapsed{transform:translateX(calc(-1 * var(--sidebar-w)));}
+  #main{margin-left:var(--sidebar-w);transition:margin-left 0.3s;min-height:100vh;}
+  #main.expanded{margin-left:0;}
+  .nav-link{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all 0.15s;margin:1px 8px;text-decoration:none;}
+  .nav-link:hover{background:rgba(22,163,74,0.08);color:var(--green);}
+  .nav-link.active{background:linear-gradient(135deg,rgba(22,163,74,0.15),rgba(22,163,74,0.08));color:var(--green);font-weight:600;}
+  .nav-icon{width:18px;height:18px;flex-shrink:0;}
+  .nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-subtle);padding:12px 24px 4px;}
+  #topbar{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 24px;height:64px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+  .card{background:var(--card);border:1.5px solid var(--card-border);border-radius:16px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;border:none;}
+  .btn-sm{padding:5px 12px;font-size:12px;border-radius:8px;}
+  .btn-primary{background:linear-gradient(135deg,var(--green),var(--green-dark));color:white;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(22,163,74,0.35);}
+  .btn-ghost{background:transparent;color:var(--text-muted);border:1.5px solid var(--border);}
+  .btn-ghost:hover{background:rgba(22,163,74,0.06);color:var(--green);}
+  .btn-danger{background:rgba(239,68,68,0.1);color:#ef4444;border:1.5px solid rgba(239,68,68,0.15);}
+  .input{background:var(--input-bg);border:1.5px solid var(--input-border);border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--text);width:100%;transition:border-color 0.2s;}
+  .input:focus{border-color:var(--green-light);outline:none;}
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;}
+  .badge-green{background:rgba(22,163,74,0.12);color:var(--green);}
+  .badge-orange{background:rgba(234,88,12,0.1);color:var(--orange);}
+  .badge-blue{background:rgba(59,130,246,0.1);color:#3b82f6;}
+  #toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--card);border-radius:20px;border:1.5px solid var(--card-border);max-width:560px;width:calc(100% - 32px);box-shadow:0 24px 80px rgba(0,0,0,0.2);animation:fadeUp 0.25s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+  table{width:100%;border-collapse:collapse;}
+  th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);border-bottom:1.5px solid var(--border);background:rgba(22,163,74,0.04);}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:rgba(22,163,74,0.03);}
+  .page-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--text-muted);transition:all 0.15s;}
+  .page-btn:hover,.page-btn.active{background:var(--green);color:white;border-color:var(--green);}
+  ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+  @media(max-width:768px){#sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));}#sidebar.mobile-open{transform:translateX(0);}#main{margin-left:0!important;}.hide-mobile{display:none!important;}}
+
+  /* ====== IMPORT STYLES ====== */
+  .import-modal{max-width:760px;}
+  /* Stepper */
+  .stepper{display:flex;align-items:center;gap:0;margin-bottom:28px;}
+  .step{display:flex;align-items:center;gap:10px;flex:1;}
+  .step-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;border:2px solid var(--border);background:var(--card);color:var(--text-subtle);transition:all 0.3s;}
+  .step.active .step-circle{background:var(--green);color:white;border-color:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,0.18);}
+  .step.done .step-circle{background:var(--green-dark);color:white;border-color:var(--green-dark);}
+  .step-label{font-size:11.5px;font-weight:600;color:var(--text-subtle);white-space:nowrap;transition:color 0.3s;}
+  .step.active .step-label{color:var(--green);}
+  .step.done .step-label{color:var(--green-dark);}
+  .step-line{flex:1;height:2px;background:var(--border);margin:0 8px;border-radius:2px;transition:background 0.4s;}
+  .step-line.done{background:var(--green);}
+
+  /* Drop zone */
+  .drop-zone{border:2.5px dashed var(--input-border);border-radius:16px;padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--input-bg);}
+  .drop-zone:hover,.drop-zone.drag-over{border-color:var(--green-light);background:rgba(22,163,74,0.06);transform:scale(1.01);}
+  .drop-zone input[type=file]{display:none;}
+
+  /* Preview table inside modal */
+  .preview-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .preview-table th{padding:7px 10px;background:rgba(22,163,74,0.08);border-bottom:1.5px solid var(--border);text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);white-space:nowrap;}
+  .preview-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  .preview-table tr:last-child td{border-bottom:none;}
+  .preview-table tr:hover td{background:rgba(22,163,74,0.03);}
+  .preview-table .row-ok td:first-child{border-left:3px solid var(--green);}
+  .preview-table .row-warn td:first-child{border-left:3px solid #f59e0b;}
+  .preview-table .row-err td:first-child{border-left:3px solid #ef4444;}
+
+  /* Error badge */
+  .err-dot{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:99px;font-size:10px;font-weight:700;}
+  .err-dot.ok{background:rgba(22,163,74,0.1);color:var(--green);}
+  .err-dot.warn{background:rgba(245,158,11,0.1);color:#d97706;}
+  .err-dot.err{background:rgba(239,68,68,0.1);color:#ef4444;}
+
+  /* Import progress */
+  @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+  .shimmer{background:linear-gradient(90deg,var(--border) 25%,rgba(22,163,74,0.15) 50%,var(--border) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spin{animation:spin 1s linear infinite;display:inline-block;}
+
+  /* Tab filter inside preview */
+  .tab-btn{padding:5px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text-muted);transition:all 0.15s;}
+  .tab-btn.active{background:var(--green);color:white;}
+  .tab-btn:hover:not(.active){background:rgba(22,163,74,0.08);color:var(--green);}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<aside id="sidebar">
+  <div class="flex items-center gap-3 p-5 border-b" style="border-color:var(--border)">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow flex-shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
+    <div><p class="font-extrabold text-sm" style="background:linear-gradient(135deg,#16a34a,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">e-Rapor</p><p class="text-xs" style="color:var(--text-subtle)">Modern Edition</p></div>
+  </div>
+  <div class="mx-3 my-3 p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15)"><p class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025</p><p class="text-xs mt-0.5" style="color:var(--text-muted)">Semester Ganjil · Aktif</p></div>
+  <nav class="flex-1 overflow-y-auto py-2">
+    <p class="nav-section">Utama</p>
+    <a href="dashboard.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard</a>
+    <p class="nav-section">Data Master</p>
+    <a href="master-lembaga.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>Data Lembaga</a>
+    <a href="master-tahunajaran.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>Tahun Ajaran</a>
+    <a href="master-kelas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>Kelas</a>
+    <a href="master-siswa.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Siswa</a>
+    <a href="master-guru.html" class="nav-link active"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Guru</a>
+    <a href="master-mapel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Mata Pelajaran</a>
+    <p class="nav-section">Penilaian</p>
+    <a href="input-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Input Nilai</a>
+    <a href="rekap-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Rekap Nilai</a>
+    <p class="nav-section">Laporan</p>
+    <a href="cetak-rapor.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>Cetak Rapor</a>
+    <a href="export-excel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Export Excel</a>
+    <p class="nav-section">Sistem</p>
+    <a href="users.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Manajemen User</a>
+    <a href="log-aktivitas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>Log Aktivitas</a>
+    <a href="backup.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8 1.79 8 4"/></svg>Backup Database</a>
+  </nav>
+  <div class="p-4 border-t" style="border-color:var(--border)">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Administrator</p><p class="text-xs truncate" style="color:var(--text-muted)">admin@erapor.id</p></div>
+      <a href="index.html" class="p-1.5 rounded-lg text-red-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></a>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <header id="topbar">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg" style="color:var(--text-muted)"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="flex items-center gap-2 text-sm hide-mobile" style="color:var(--text-muted)">
+      e-Rapor <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      Data Master <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-semibold" style="color:var(--text)">Data Guru</span>
+    </div>
+    <div class="flex-1"></div>
+    <button onclick="toggleDark()" class="p-2 rounded-lg" style="color:var(--text-muted)">
+      <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.364 2.05a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM21 11h1a1 1 0 110 2h-1a1 1 0 110-2zM3 11H2a1 1 0 100 2h1a1 1 0 100-2zm14.657 8.657l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 011.414-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zm-6.364-1.343a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM12 7a5 5 0 110 10A5 5 0 0112 7z"/></svg>
+      <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+  </header>
+
+  <main class="p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold">Data Guru</h1>
+        <p class="text-sm mt-0.5" style="color:var(--text-muted)">Manajemen data guru dan penugasan mata pelajaran</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-ghost" onclick="downloadTemplate()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Template Excel
+        </button>
+        <button class="btn btn-ghost" onclick="openImportModal()" style="color:var(--orange);border-color:rgba(234,88,12,0.3)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Import Excel
+        </button>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Tambah Guru
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="card p-4 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl" style="background:rgba(22,163,74,0.1)">👩‍🏫</div>
+        <div><p class="text-xl font-extrabold">54</p><p class="text-xs" style="color:var(--text-muted)">Total Guru</p></div>
+      </div>
+      <div class="card p-4 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl" style="background:rgba(59,130,246,0.1)">🎓</div>
+        <div><p class="text-xl font-extrabold">38</p><p class="text-xs" style="color:var(--text-muted)">Guru Tetap (PNS)</p></div>
+      </div>
+      <div class="card p-4 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl" style="background:rgba(234,88,12,0.1)">📋</div>
+        <div><p class="text-xl font-extrabold">16</p><p class="text-xs" style="color:var(--text-muted)">Guru Honorer</p></div>
+      </div>
+      <div class="card p-4 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl" style="background:rgba(168,85,247,0.1)">🏫</div>
+        <div><p class="text-xl font-extrabold">24</p><p class="text-xs" style="color:var(--text-muted)">Wali Kelas</p></div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card overflow-hidden">
+      <div class="p-4 border-b flex flex-wrap gap-3 items-center" style="border-color:var(--card-border)">
+        <div class="relative flex-1" style="min-width:180px;max-width:280px">
+          <input id="search-guru" type="text" placeholder="Cari nama / NIP / mapel..." class="input text-sm h-9 pl-8" oninput="renderGuru()"/>
+          <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style="color:var(--text-subtle)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+        <select id="filter-status" class="input text-sm h-9" style="width:auto" onchange="renderGuru()">
+          <option value="">Semua Status</option>
+          <option>PNS</option><option>Honorer</option>
+        </select>
+        <select id="filter-mapel" class="input text-sm h-9" style="width:auto" onchange="renderGuru()">
+          <option value="">Semua Mapel</option>
+          <option>Matematika</option><option>IPA</option><option>IPS</option>
+          <option>Bahasa Indonesia</option><option>Bahasa Inggris</option><option>PPKn</option>
+        </select>
+        <div class="ml-auto text-xs font-semibold" style="color:var(--text-muted)">
+          Total: <span id="guru-count">–</span> guru
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Guru</th>
+              <th>NIP</th>
+              <th>Mata Pelajaran</th>
+              <th>Jabatan</th>
+              <th>Status</th>
+              <th>Kontak</th>
+              <th style="text-align:center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="guru-tbody"></tbody>
+        </table>
+      </div>
+      <div class="p-4 border-t flex items-center justify-between flex-wrap gap-3" style="border-color:var(--card-border)">
+        <p class="text-xs" style="color:var(--text-muted)">Halaman <span id="cur-page">1</span> dari <span id="total-pages">1</span></p>
+        <div id="pagination" class="flex gap-1"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-extrabold text-lg" id="modal-title">Tambah Guru Baru</h2>
+      <button onclick="closeModal()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 text-red-400 text-lg">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="col-span-2"><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Nama Lengkap + Gelar *</label><input type="text" id="f-nama" class="input" placeholder="Contoh: Drs. Ahmad Fauzi, M.Pd"/></div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">NIP</label><input type="text" id="f-nip" class="input" placeholder="18 digit NIP PNS"/></div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">NUPTK</label><input type="text" id="f-nuptk" class="input" placeholder="16 digit NUPTK"/></div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Mata Pelajaran *</label>
+        <select id="f-mapel" class="input">
+          <option>Matematika</option><option>IPA</option><option>IPS</option>
+          <option>Bahasa Indonesia</option><option>Bahasa Inggris</option>
+          <option>PPKn</option><option>PAI</option><option>PJOK</option><option>Seni Budaya</option>
+        </select>
+      </div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Status Kepegawaian</label>
+        <select id="f-status" class="input"><option>PNS</option><option>Honorer</option><option>PPPK</option></select>
+      </div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Jabatan</label>
+        <select id="f-jabatan" class="input"><option>Guru Mapel</option><option>Wali Kelas</option><option>Wakasek</option><option>Kepala Sekolah</option></select>
+      </div>
+      <div><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">No. HP</label><input type="text" id="f-hp" class="input" placeholder="08xx-xxxx-xxxx"/></div>
+      <div class="col-span-2"><label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Email</label><input type="email" id="f-email" class="input" placeholder="nama@erapor.id"/></div>
+    </div>
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn btn-ghost" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveGuru()">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Simpan
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL IMPORT EXCEL DATA GURU                                -->
+<!-- ============================================================ -->
+<div id="import-modal" class="modal-overlay" onclick="if(event.target===this)closeImportModal()">
+  <div class="modal import-modal p-0 overflow-hidden" style="max-height:90vh;display:flex;flex-direction:column;">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:var(--card-border);flex-shrink:0">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(234,88,12,0.12)">
+          <svg class="w-5 h-5" style="color:var(--orange)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-base">Import Data Guru</h2>
+          <p class="text-xs" style="color:var(--text-muted)">Upload file Excel (.xlsx / .csv) untuk import massal</p>
+        </div>
+      </div>
+      <button onclick="closeImportModal()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/20 text-red-400 hover:text-red-500 text-lg transition-colors">✕</button>
+    </div>
+
+    <!-- Stepper -->
+    <div class="px-6 pt-5 pb-0" style="flex-shrink:0">
+      <div class="stepper">
+        <div class="step active" id="step-1">
+          <div class="step-circle" id="sc-1">1</div>
+          <div class="step-label">Upload File</div>
+        </div>
+        <div class="step-line" id="sl-1"></div>
+        <div class="step" id="step-2">
+          <div class="step-circle" id="sc-2">2</div>
+          <div class="step-label">Preview & Validasi</div>
+        </div>
+        <div class="step-line" id="sl-2"></div>
+        <div class="step" id="step-3">
+          <div class="step-circle" id="sc-3">3</div>
+          <div class="step-label">Konfirmasi</div>
+        </div>
+        <div class="step-line" id="sl-3"></div>
+        <div class="step" id="step-4">
+          <div class="step-circle" id="sc-4">4</div>
+          <div class="step-label">Selesai</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Body (scrollable) -->
+    <div class="overflow-y-auto px-6 pb-2" style="flex:1">
+
+      <!-- ─── STEP 1: Upload ─── -->
+      <div id="import-step-1">
+        <!-- Drop zone -->
+        <div class="drop-zone" id="drop-zone"
+          ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)"
+          ondrop="handleDrop(event)" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(event)"/>
+          <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4" style="background:rgba(234,88,12,0.1)">📂</div>
+          <p class="font-bold text-sm mb-1">Drag & drop file di sini, atau klik untuk pilih</p>
+          <p class="text-xs" style="color:var(--text-muted)">Format yang didukung: <strong>.xlsx</strong>, <strong>.xls</strong>, <strong>.csv</strong> · Maks. 5 MB</p>
+        </div>
+
+        <!-- File selected preview -->
+        <div id="file-preview" class="hidden mt-4 p-4 rounded-xl flex items-center gap-4" style="background:rgba(22,163,74,0.06);border:1.5px solid rgba(22,163,74,0.2)">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style="background:rgba(22,163,74,0.12)">📊</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-sm truncate" id="file-name">–</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)" id="file-meta">–</p>
+          </div>
+          <button onclick="clearFile()" class="p-1.5 rounded-lg text-red-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Template info box -->
+        <div class="mt-4 p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+          <p class="font-bold text-xs mb-3" style="color:var(--text-muted)">📋 KOLOM YANG DIPERLUKAN DALAM FILE</p>
+          <div class="grid grid-cols-2 gap-x-6 gap-y-1.5">
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:var(--green)"></span><span><strong>nama_lengkap</strong> <span style="color:var(--text-muted)">(wajib)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:var(--green)"></span><span><strong>mata_pelajaran</strong> <span style="color:var(--text-muted)">(wajib)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:var(--green)"></span><span><strong>email</strong> <span style="color:var(--text-muted)">(wajib)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:var(--green)"></span><span><strong>status</strong> <span style="color:var(--text-muted)">(PNS/Honorer/PPPK)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:#d1d5db"></span><span><strong>nip</strong> <span style="color:var(--text-muted)">(opsional)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:#d1d5db"></span><span><strong>nuptk</strong> <span style="color:var(--text-muted)">(opsional)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:#d1d5db"></span><span><strong>jabatan</strong> <span style="color:var(--text-muted)">(opsional)</span></span></div>
+            <div class="flex items-center gap-2 text-xs"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:#d1d5db"></span><span><strong>no_hp</strong> <span style="color:var(--text-muted)">(opsional)</span></span></div>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="mt-4 p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+          <p class="font-bold text-xs mb-3" style="color:var(--text-muted)">⚙️ OPSI IMPORT</p>
+          <div class="space-y-2">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="radio" name="import-mode" value="skip" checked class="mt-0.5" style="accent-color:var(--green)"/>
+              <div>
+                <p class="text-sm font-semibold">Lewati data duplikat</p>
+                <p class="text-xs" style="color:var(--text-muted)">Guru dengan email yang sudah ada di sistem akan dilewati</p>
+              </div>
+            </label>
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="radio" name="import-mode" value="update" class="mt-0.5" style="accent-color:var(--green)"/>
+              <div>
+                <p class="text-sm font-semibold">Perbarui data duplikat</p>
+                <p class="text-xs" style="color:var(--text-muted)">Data guru yang sudah ada akan diperbarui dengan data baru</p>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── STEP 2: Preview & Validasi ─── -->
+      <div id="import-step-2" class="hidden">
+        <!-- Summary cards -->
+        <div class="grid grid-cols-4 gap-3 mb-4">
+          <div class="p-3 rounded-xl text-center" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.2)">
+            <p class="text-xl font-extrabold" style="color:var(--green)" id="sum-total">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Total Baris</p>
+          </div>
+          <div class="p-3 rounded-xl text-center" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.2)">
+            <p class="text-xl font-extrabold" style="color:var(--green)" id="sum-ok">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Valid ✓</p>
+          </div>
+          <div class="p-3 rounded-xl text-center" style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2)">
+            <p class="text-xl font-extrabold" style="color:#d97706" id="sum-warn">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Peringatan ⚠</p>
+          </div>
+          <div class="p-3 rounded-xl text-center" style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2)">
+            <p class="text-xl font-extrabold" style="color:#ef4444" id="sum-err">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Error ✗</p>
+          </div>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex gap-1 p-1 rounded-lg" style="background:var(--input-bg);border:1px solid var(--input-border)">
+            <button class="tab-btn active" id="tab-all" onclick="filterPreview('all',this)">Semua</button>
+            <button class="tab-btn" id="tab-ok" onclick="filterPreview('ok',this)">✓ Valid</button>
+            <button class="tab-btn" id="tab-warn" onclick="filterPreview('warn',this)">⚠ Peringatan</button>
+            <button class="tab-btn" id="tab-err" onclick="filterPreview('err',this)">✗ Error</button>
+          </div>
+          <div class="flex items-center gap-2 text-xs" style="color:var(--text-muted)">
+            <input type="checkbox" id="skip-errors" checked style="accent-color:var(--green)"/>
+            <label for="skip-errors">Lewati baris error saat import</label>
+          </div>
+        </div>
+
+        <!-- Preview table -->
+        <div class="rounded-xl overflow-hidden" style="border:1.5px solid var(--card-border);max-height:280px;overflow-y:auto">
+          <table class="preview-table">
+            <thead style="position:sticky;top:0;z-index:1">
+              <tr>
+                <th>#</th>
+                <th>Nama Lengkap</th>
+                <th>Email</th>
+                <th>Mata Pelajaran</th>
+                <th>NIP</th>
+                <th>Status</th>
+                <th>Jabatan</th>
+                <th>Status Validasi</th>
+              </tr>
+            </thead>
+            <tbody id="preview-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex gap-4 mt-3">
+          <div class="flex items-center gap-1.5 text-xs"><span class="w-3 h-3 rounded flex-shrink-0" style="background:rgba(22,163,74,0.2)"></span><span style="color:var(--text-muted)">Valid – siap diimpor</span></div>
+          <div class="flex items-center gap-1.5 text-xs"><span class="w-3 h-3 rounded flex-shrink-0" style="background:rgba(245,158,11,0.2)"></span><span style="color:var(--text-muted)">Peringatan – duplikat / data tidak lengkap</span></div>
+          <div class="flex items-center gap-1.5 text-xs"><span class="w-3 h-3 rounded flex-shrink-0" style="background:rgba(239,68,68,0.2)"></span><span style="color:var(--text-muted)">Error – tidak dapat diimpor</span></div>
+        </div>
+      </div>
+
+      <!-- ─── STEP 3: Konfirmasi ─── -->
+      <div id="import-step-3" class="hidden">
+        <div class="p-5 rounded-2xl mb-4" style="background:rgba(22,163,74,0.06);border:1.5px solid rgba(22,163,74,0.25)">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style="background:rgba(22,163,74,0.12)">📋</div>
+            <div>
+              <p class="font-extrabold text-sm">Ringkasan Import</p>
+              <p class="text-xs" style="color:var(--text-muted)">Pastikan detail berikut sudah benar sebelum melanjutkan</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl" style="background:var(--card);border:1px solid var(--card-border)">
+              <p class="text-xs" style="color:var(--text-muted)">File yang diupload</p>
+              <p class="font-bold text-sm mt-0.5 truncate" id="conf-filename">–</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:var(--card);border:1px solid var(--card-border)">
+              <p class="text-xs" style="color:var(--text-muted)">Mode import</p>
+              <p class="font-bold text-sm mt-0.5" id="conf-mode">–</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:var(--card);border:1px solid var(--card-border)">
+              <p class="text-xs" style="color:var(--text-muted)">Baris yang akan diimpor</p>
+              <p class="font-extrabold text-xl mt-0.5" style="color:var(--green)" id="conf-import-count">–</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:var(--card);border:1px solid var(--card-border)">
+              <p class="text-xs" style="color:var(--text-muted)">Baris yang dilewati</p>
+              <p class="font-extrabold text-xl mt-0.5" style="color:var(--orange)" id="conf-skip-count">–</p>
+            </div>
+          </div>
+        </div>
+        <!-- Warning jika ada errors -->
+        <div id="conf-warn-box" class="hidden p-4 rounded-xl mb-4" style="background:rgba(245,158,11,0.08);border:1.5px solid rgba(245,158,11,0.3)">
+          <p class="text-sm font-semibold" style="color:#d97706">⚠️ Perhatian</p>
+          <p class="text-xs mt-1" style="color:var(--text-muted)" id="conf-warn-text">–</p>
+        </div>
+        <div class="p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+          <p class="text-xs font-semibold mb-2" style="color:var(--text-muted)">✅ CHECKLIST SEBELUM IMPORT</p>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="chk-1" style="accent-color:var(--green)" onchange="checkReady()"/> Data telah saya periksa dan sudah benar</label>
+            <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="chk-2" style="accent-color:var(--green)" onchange="checkReady()"/> Saya memahami data duplikat akan diproses sesuai mode yang dipilih</label>
+            <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="chk-3" style="accent-color:var(--green)" onchange="checkReady()"/> Backup database telah dilakukan sebelum import</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── STEP 4: Proses & Selesai ─── -->
+      <div id="import-step-4" class="hidden text-center py-4">
+        <!-- Processing state -->
+        <div id="import-processing">
+          <div class="w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 spin" style="background:rgba(22,163,74,0.12)">⚙️</div>
+          <p class="font-extrabold text-lg mb-1">Memproses Import…</p>
+          <p class="text-sm mb-6" style="color:var(--text-muted)" id="import-status-text">Menghubungkan ke server…</p>
+          <!-- Progress bar -->
+          <div class="max-w-xs mx-auto">
+            <div class="flex justify-between text-xs mb-1.5" style="color:var(--text-muted)">
+              <span id="prog-label">Persiapan…</span>
+              <span id="prog-pct" class="font-bold" style="color:var(--green)">0%</span>
+            </div>
+            <div class="h-3 rounded-full overflow-hidden" style="background:var(--border)">
+              <div id="prog-bar" class="h-3 rounded-full transition-all duration-500" style="background:linear-gradient(90deg,var(--green),var(--green-light));width:0%"></div>
+            </div>
+            <div class="mt-3 h-8 rounded-lg shimmer" id="shimmer-bar"></div>
+          </div>
+        </div>
+        <!-- Done state -->
+        <div id="import-done" class="hidden">
+          <div class="w-20 h-20 rounded-full flex items-center justify-center text-4xl mx-auto mb-4" style="background:rgba(22,163,74,0.1)">✅</div>
+          <p class="font-extrabold text-xl mb-1" style="color:var(--green)">Import Selesai!</p>
+          <p class="text-sm mb-6" style="color:var(--text-muted)">Data guru berhasil diimpor ke sistem</p>
+          <!-- Result stats -->
+          <div class="grid grid-cols-3 gap-3 max-w-xs mx-auto mb-6">
+            <div class="p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.2)">
+              <p class="text-2xl font-extrabold" style="color:var(--green)" id="res-imported">0</p>
+              <p class="text-xs" style="color:var(--text-muted)">Ditambah</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2)">
+              <p class="text-2xl font-extrabold" style="color:#3b82f6" id="res-updated">0</p>
+              <p class="text-xs" style="color:var(--text-muted)">Diperbarui</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:rgba(107,114,128,0.08);border:1px solid rgba(107,114,128,0.15)">
+              <p class="text-2xl font-extrabold" style="color:#6b7280" id="res-skipped">0</p>
+              <p class="text-xs" style="color:var(--text-muted)">Dilewati</p>
+            </div>
+          </div>
+          <!-- Log accordion -->
+          <div class="text-left rounded-xl overflow-hidden" style="border:1.5px solid var(--card-border)">
+            <button onclick="toggleLog()" class="w-full flex items-center justify-between p-3 text-sm font-semibold" style="background:var(--input-bg)">
+              <span>📄 Lihat Log Detail</span>
+              <svg id="log-chevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="import-log" class="hidden p-3 text-left font-mono text-xs space-y-1 max-h-36 overflow-y-auto" style="background:var(--bg)">
+              <!-- populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end scrollable body -->
+
+    <!-- Footer buttons -->
+    <div class="flex items-center justify-between px-6 py-4 border-t" style="border-color:var(--card-border);flex-shrink:0;background:var(--card)">
+      <button id="btn-back" class="btn btn-ghost hidden" onclick="importPrev()">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        Kembali
+      </button>
+      <div class="flex-1"></div>
+      <div class="flex gap-3">
+        <button id="btn-cancel" class="btn btn-ghost" onclick="closeImportModal()">Batal</button>
+        <button id="btn-next" class="btn btn-orange" onclick="importNext()" disabled>
+          Lanjut
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button id="btn-finish" class="btn btn-primary hidden" onclick="closeImportModal();renderGuru()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Selesai
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;"></div>
+
+<script>
+  /* ── Core helpers ── */
+  function toggleSidebar(){const s=document.getElementById('sidebar'),m=document.getElementById('main');if(window.innerWidth<768)s.classList.toggle('mobile-open');else{s.classList.toggle('collapsed');m.classList.toggle('expanded');}}
+  function toggleDark(){document.documentElement.classList.toggle('dark');localStorage.setItem('dark',document.documentElement.classList.contains('dark'));}
+  if(localStorage.getItem('dark')==='true')document.documentElement.classList.add('dark');
+  function showToast(msg,type='success'){const t=document.createElement('div');const c=type==='success'?'#16a34a':type==='error'?'#ef4444':'#ea580c';t.style.cssText=`background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.1);color:var(--text);max-width:340px`;t.innerHTML=`<span style="color:${c}">${type==='success'?'✓':type==='error'?'✗':'!'}</span><span>${msg}</span>`;document.getElementById('toast-container').appendChild(t);setTimeout(()=>t.remove(),4000);}
+
+  const mapelColors={'Matematika':'badge-blue','IPA':'badge-green','IPS':'badge-orange','Bahasa Indonesia':'','Bahasa Inggris':'','PPKn':'','PAI':'','PJOK':'','Seni Budaya':''};
+  const avatarColors=['from-green-500 to-green-700','from-blue-500 to-blue-700','from-orange-500 to-orange-700','from-purple-500 to-purple-700','from-pink-500 to-pink-700'];
+
+  let allGuru=[
+    {id:1,nama:'Drs. Ahmad Fauzi, M.Pd',nip:'19750504200312005',nuptk:'5836753654300003',mapel:'Matematika',jabatan:'Wali Kelas VII A',status:'PNS',hp:'0812-3456-7890',email:'a.fauzi@erapor.id'},
+    {id:2,nama:'Sri Wahyuni, S.Pd',nip:'19800120200604002',nuptk:'4452758659300003',mapel:'IPA',jabatan:'Guru Mapel',status:'PNS',hp:'0813-2345-6789',email:'sri.wahyuni@erapor.id'},
+    {id:3,nama:'Budi Santoso, S.Pd',nip:'19850315201003004',nuptk:'6647763654200003',mapel:'Bahasa Indonesia',jabatan:'Wali Kelas VIII B',status:'PNS',hp:'0814-3456-7891',email:'budi.santoso@erapor.id'},
+    {id:4,nama:'Dewi Rahayu, M.Pd',nip:'19900622201503005',nuptk:'9954768659300002',mapel:'Bahasa Inggris',jabatan:'Guru Mapel',status:'PNS',hp:'0815-4567-8901',email:'dewi.r@erapor.id'},
+    {id:5,nama:'Wahyu Purnama, S.Pd',nip:'',nuptk:'1234567890123456',mapel:'IPS',jabatan:'Wali Kelas IX A',status:'Honorer',hp:'0816-5678-9012',email:'wahyu.p@erapor.id'},
+    {id:6,nama:'Rini Andriani, S.Pd',nip:'',nuptk:'2345678901234567',mapel:'PPKn',jabatan:'Guru Mapel',status:'Honorer',hp:'0817-6789-0123',email:'rini.a@erapor.id'},
+    {id:7,nama:'Hendra Gunawan, S.Pd.I',nip:'19880910201403003',nuptk:'3456789012345678',mapel:'PAI',jabatan:'Guru Mapel',status:'PNS',hp:'0818-7890-1234',email:'hendra.g@erapor.id'},
+    {id:8,nama:'Maya Kusuma, S.Pd',nip:'',nuptk:'4567890123456789',mapel:'Seni Budaya',jabatan:'Guru Mapel',status:'Honorer',hp:'0819-8901-2345',email:'maya.k@erapor.id'},
+    {id:9,nama:'Teguh Prasetyo, S.Or',nip:'19920715201803002',nuptk:'5678901234567890',mapel:'PJOK',jabatan:'Guru Mapel',status:'PNS',hp:'0821-9012-3456',email:'teguh.p@erapor.id'},
+    {id:10,nama:'Siti Aminah, M.Si',nip:'19870304201204001',nuptk:'6789012345678901',mapel:'Matematika',jabatan:'Wakasek Kurikulum',status:'PNS',hp:'0822-0123-4567',email:'siti.a@erapor.id'},
+  ];
+  let currentPage=1;
+
+  /* ── Main table render ── */
+  function renderGuru(){
+    const q=(document.getElementById('search-guru').value||'').toLowerCase();
+    const status=document.getElementById('filter-status').value;
+    const mapel=document.getElementById('filter-mapel').value;
+    const perPage=10;
+    let filtered=allGuru.filter(g=>{
+      const mQ=!q||g.nama.toLowerCase().includes(q)||g.nip.includes(q)||g.mapel.toLowerCase().includes(q);
+      const mS=!status||g.status===status;
+      const mM=!mapel||g.mapel===mapel;
+      return mQ&&mS&&mM;
+    });
+    document.getElementById('guru-count').textContent=filtered.length;
+    const totalPages=Math.ceil(filtered.length/perPage)||1;
+    if(currentPage>totalPages)currentPage=1;
+    const start=(currentPage-1)*perPage;
+    const pageData=filtered.slice(start,start+perPage);
+    document.getElementById('cur-page').textContent=currentPage;
+    document.getElementById('total-pages').textContent=totalPages;
+    document.getElementById('guru-tbody').innerHTML=pageData.map(g=>{
+      const init=g.nama.replace(/[^a-zA-Z ]/g,'').split(' ').filter(w=>w&&!/^(Drs|Dra|S|M|Pd|Si|Or|I)\.?$/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||g.nama.slice(0,2).toUpperCase();
+      const ac=avatarColors[g.id%avatarColors.length];
+      const isPNS=g.status==='PNS';
+      const isWK=g.jabatan.startsWith('Wali');
+      return `<tr>
+        <td><div class="flex items-center gap-3"><div class="bg-gradient-to-br ${ac} text-white flex items-center justify-center font-bold text-sm flex-shrink-0" style="width:36px;height:36px;border-radius:10px">${init}</div><div><p class="font-semibold text-sm">${g.nama}</p><p class="text-xs" style="color:var(--text-muted)">${g.email}</p></div></div></td>
+        <td class="text-xs font-mono" style="color:var(--text-muted)">${g.nip||'–'}</td>
+        <td><span class="badge badge-green">${g.mapel}</span></td>
+        <td><span class="badge ${isWK?'badge-orange':''}">${isWK?'🏫 ':'📚 '}${g.jabatan}</span></td>
+        <td><span class="badge ${isPNS?'badge-blue':''}">${isPNS?'🏛️ PNS':'📋 '+g.status}</span></td>
+        <td class="text-xs" style="color:var(--text-muted)">${g.hp}</td>
+        <td><div class="flex items-center justify-center gap-1">
+          <button class="btn btn-sm btn-ghost" onclick="editGuru(${g.id})"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+          <button class="btn btn-sm btn-danger" style="border:none" onclick="showToast('Data ${g.nama} dihapus','success')"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+        </div></td>
+      </tr>`;
+    }).join('');
+    const pag=document.getElementById('pagination');
+    pag.innerHTML='';
+    const mk=(label,p,active=false,dis=false)=>{const b=document.createElement('button');b.className='page-btn'+(active?' active':'');b.textContent=label;b.disabled=dis;if(!dis)b.onclick=()=>{currentPage=p;renderGuru();};pag.appendChild(b);};
+    mk('‹',currentPage-1,false,currentPage===1);
+    for(let p=Math.max(1,currentPage-2);p<=Math.min(totalPages,currentPage+2);p++)mk(p,p,p===currentPage);
+    mk('›',currentPage+1,false,currentPage===totalPages);
+  }
+
+  /* ── CRUD Modal (existing) ── */
+  function openModal(){document.getElementById('modal-title').textContent='Tambah Guru Baru';['f-nama','f-nip','f-nuptk','f-email','f-hp'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('modal').classList.add('open');}
+  function closeModal(){document.getElementById('modal').classList.remove('open');}
+  function editGuru(id){
+    const g=allGuru.find(x=>x.id===id);
+    document.getElementById('modal-title').textContent='Edit Data Guru';
+    document.getElementById('f-nama').value=g.nama;
+    document.getElementById('f-nip').value=g.nip;
+    document.getElementById('f-nuptk').value=g.nuptk;
+    document.getElementById('f-email').value=g.email;
+    document.getElementById('f-hp').value=g.hp;
+    document.getElementById('modal').classList.add('open');
+  }
+  function saveGuru(){closeModal();showToast('Data guru berhasil disimpan','success');}
+
+  /* ── Download Template ── */
+  function downloadTemplate(){
+    // Build CSV template content
+    const headers=['nama_lengkap','nip','nuptk','email','mata_pelajaran','jabatan','status','no_hp'];
+    const example=['Contoh: Drs. Budi Setiawan M.Pd','19800101200501001','1234567890123456','budi@erapor.id','Matematika','Guru Mapel','PNS','0812-3456-7890'];
+    const csv=[headers.join(','), example.join(',')].join('\n');
+    const blob=new Blob([csv],{type:'text/csv'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='template_import_guru.csv';
+    a.click(); URL.revokeObjectURL(url);
+    showToast('Template berhasil diunduh','success');
+  }
+
+  /* ══════════════════════════════════════════
+     IMPORT MODAL LOGIC
+  ══════════════════════════════════════════ */
+  let importStep=1;
+  let selectedFile=null;
+  let parsedRows=[];          // [{nama,nip,nuptk,email,mapel,jabatan,status,hp,_state,_errors}]
+  let previewFilter='all';
+
+  /* Open / Close */
+  function openImportModal(){
+    importStep=1;
+    selectedFile=null;
+    parsedRows=[];
+    resetImportUI();
+    document.getElementById('import-modal').classList.add('open');
+  }
+  function closeImportModal(){
+    document.getElementById('import-modal').classList.remove('open');
+    // If finished importing, refresh table
+    if(importStep===4&&document.getElementById('import-done').classList.contains('hidden')===false){
+      renderGuru();
+    }
+  }
+
+  /* ── Stepper helpers ── */
+  function setStep(n){
+    importStep=n;
+    [1,2,3,4].forEach(i=>{
+      const st=document.getElementById('step-'+i);
+      const sc=document.getElementById('sc-'+i);
+      st.classList.remove('active','done');
+      if(i<n){st.classList.add('done');sc.innerHTML='<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';}
+      else if(i===n){st.classList.add('active');sc.textContent=i;}
+      else{sc.textContent=i;}
+      if(i<4){const sl=document.getElementById('sl-'+i);sl.classList.toggle('done',i<n);}
+    });
+    // Show/hide panels
+    [1,2,3,4].forEach(i=>document.getElementById('import-step-'+i).classList.toggle('hidden',i!==n));
+    // Buttons
+    document.getElementById('btn-back').classList.toggle('hidden',n<=1||n===4);
+    document.getElementById('btn-next').classList.toggle('hidden',n===4);
+    document.getElementById('btn-cancel').classList.toggle('hidden',n===4);
+    document.getElementById('btn-finish').classList.toggle('hidden',n!==4||document.getElementById('import-done').classList.contains('hidden'));
+  }
+
+  function resetImportUI(){
+    clearFile();
+    ['chk-1','chk-2','chk-3'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=false;});
+    document.getElementById('import-processing').classList.remove('hidden');
+    document.getElementById('import-done').classList.add('hidden');
+    document.getElementById('btn-finish').classList.add('hidden');
+    setStep(1);
+    updateNextBtn();
+  }
+
+  /* ── Drag & Drop ── */
+  function handleDrag(e,over){e.preventDefault();document.getElementById('drop-zone').classList.toggle('drag-over',over);}
+  function handleDrop(e){
+    e.preventDefault();
+    document.getElementById('drop-zone').classList.remove('drag-over');
+    const f=e.dataTransfer.files[0];
+    if(f) processFile(f);
+  }
+  function handleFileSelect(e){const f=e.target.files[0];if(f)processFile(f);}
+
+  function processFile(f){
+    const allowed=['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','text/csv','application/csv'];
+    const ext=f.name.split('.').pop().toLowerCase();
+    if(!['xlsx','xls','csv'].includes(ext)){showToast('Format file tidak didukung. Gunakan .xlsx atau .csv','error');return;}
+    if(f.size>5*1024*1024){showToast('Ukuran file melebihi 5 MB','error');return;}
+    selectedFile=f;
+    document.getElementById('file-name').textContent=f.name;
+    document.getElementById('file-meta').textContent=`${(f.size/1024).toFixed(1)} KB · ${ext.toUpperCase()} · Diupload ${new Date().toLocaleTimeString('id-ID')}`;
+    document.getElementById('file-preview').classList.remove('hidden');
+    updateNextBtn();
+  }
+
+  function clearFile(){
+    selectedFile=null;
+    document.getElementById('file-input').value='';
+    document.getElementById('file-preview').classList.add('hidden');
+    updateNextBtn();
+  }
+
+  function updateNextBtn(){
+    const btn=document.getElementById('btn-next');
+    if(importStep===1) btn.disabled=!selectedFile;
+    else if(importStep===2) btn.disabled=false;
+    else if(importStep===3) btn.disabled=!(['chk-1','chk-2','chk-3'].every(id=>document.getElementById(id)?.checked));
+    else btn.disabled=false;
+  }
+  function checkReady(){updateNextBtn();}
+
+  /* ── Parse / Simulate CSV reading ── */
+  function parseFile(){
+    // Simulate parsed data from the uploaded file
+    const validMapels=['Matematika','IPA','IPS','Bahasa Indonesia','Bahasa Inggris','PPKn','PAI','PJOK','Seni Budaya','Informatika'];
+    const validStatuses=['PNS','Honorer','PPPK'];
+    const existingEmails=allGuru.map(g=>g.email);
+
+    const simulatedRows=[
+      {nama:'Andi Prasetyo, S.Pd',nip:'19950302202201002',nuptk:'9876543210987654',email:'andi.p@erapor.id',mapel:'Informatika',jabatan:'Guru Mapel',status:'PNS',hp:'0823-1234-5678'},
+      {nama:'Fitriani Hidayah, M.Pd',nip:'',nuptk:'8765432109876543',email:'fitriani.h@erapor.id',mapel:'IPA',jabatan:'Guru Mapel',status:'Honorer',hp:'0824-2345-6789'},
+      {nama:'Rudi Hartono, S.Pd',nip:'19910805201701001',nuptk:'7654321098765432',email:'rudi.h@erapor.id',mapel:'Matematika',jabatan:'Wali Kelas VII C',status:'PNS',hp:'0825-3456-7890'},
+      {nama:'Lestari Wulandari',nip:'',nuptk:'',email:'lestari.w@erapor.id',mapel:'Seni Budaya',jabatan:'',status:'Honorer',hp:'0826-4567-8901'},
+      {nama:'Drs. Santoso Wibowo, M.Si',nip:'19780612200302003',nuptk:'6543210987654321',email:'a.fauzi@erapor.id',mapel:'IPS',jabatan:'Wakasek Kesiswaan',status:'PNS',hp:'0827-5678-9012'},   // duplicate email
+      {nama:'',nip:'',nuptk:'',email:'',mapel:'Matematika',jabatan:'',status:'',hp:''},  // error: empty
+      {nama:'Nina Rahayu, S.Pd',nip:'19980123202301001',nuptk:'5432109876543210',email:'nina.r@erapor.id',mapel:'Kimia',jabatan:'Guru Mapel',status:'PNS',hp:'0828-6789-0123'},              // invalid mapel
+      {nama:'Bambang Sutrisno, S.Pd',nip:'19890717201601004',nuptk:'4321098765432109',email:'bambang.s@erapor.id',mapel:'PPKn',jabatan:'Guru Mapel',status:'PPPK',hp:'0829-7890-1234'},
+    ];
+
+    parsedRows=simulatedRows.map((r,i)=>{
+      const errors=[];
+      const warnings=[];
+      if(!r.nama.trim()) errors.push('Nama kosong');
+      if(!r.email.trim()) errors.push('Email kosong');
+      else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) errors.push('Format email tidak valid');
+      if(!r.mapel.trim()) errors.push('Mata pelajaran kosong');
+      else if(!validMapels.includes(r.mapel)) errors.push(`Mapel "${r.mapel}" tidak dikenal`);
+      if(!r.status.trim()) errors.push('Status kepegawaian kosong');
+      else if(!validStatuses.includes(r.status)) errors.push(`Status "${r.status}" tidak valid`);
+      if(existingEmails.includes(r.email)&&r.email) warnings.push('Email sudah terdaftar (duplikat)');
+      if(!r.nuptk) warnings.push('NUPTK kosong');
+      if(!r.jabatan) warnings.push('Jabatan tidak diisi');
+      return{...r,_errors:errors,_warnings:warnings,_state:errors.length>0?'err':warnings.length>0?'warn':'ok',_row:i+2};
+    });
+  }
+
+  function renderPreview(filter='all'){
+    previewFilter=filter;
+    const rows=filter==='all'?parsedRows:parsedRows.filter(r=>r._state===filter);
+    const ok=parsedRows.filter(r=>r._state==='ok').length;
+    const warn=parsedRows.filter(r=>r._state==='warn').length;
+    const err=parsedRows.filter(r=>r._state==='err').length;
+    document.getElementById('sum-total').textContent=parsedRows.length;
+    document.getElementById('sum-ok').textContent=ok;
+    document.getElementById('sum-warn').textContent=warn;
+    document.getElementById('sum-err').textContent=err;
+
+    document.getElementById('preview-tbody').innerHTML=rows.map((r,i)=>{
+      const cls=r._state==='ok'?'row-ok':r._state==='warn'?'row-warn':'row-err';
+      const allIssues=[...r._errors,...r._warnings];
+      const statusBadge=r._state==='ok'
+        ?'<span class="err-dot ok">✓ Valid</span>'
+        :r._state==='warn'
+          ?`<span class="err-dot warn">⚠ ${r._warnings.length} peringatan</span>`
+          :`<span class="err-dot err">✗ ${r._errors.length} error</span>`;
+      return `<tr class="${cls}" title="${allIssues.join(' | ')}">
+        <td style="color:var(--text-subtle);font-size:11px">${r._row}</td>
+        <td class="font-semibold" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.nama||'<em style="color:var(--text-subtle)">–</em>'}</td>
+        <td style="color:var(--text-muted);font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.email||'–'}</td>
+        <td><span class="badge badge-green" style="font-size:10px">${r.mapel||'–'}</span></td>
+        <td class="font-mono text-xs" style="color:var(--text-muted)">${r.nip||'–'}</td>
+        <td style="font-size:11px">${r.status||'–'}</td>
+        <td style="font-size:11px;color:var(--text-muted)">${r.jabatan||'–'}</td>
+        <td>${statusBadge}${allIssues.length?`<span class="ml-1 text-xs" style="color:var(--text-subtle)" title="${allIssues.join('\\n')}">ℹ</span>`:''}</td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-muted)">Tidak ada data</td></tr>`;
+  }
+
+  function filterPreview(type,el){
+    previewFilter=type;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    renderPreview(type);
+  }
+
+  /* ── Konfirmasi step ── */
+  function setupConfirmation(){
+    const skipErrors=document.getElementById('skip-errors').checked;
+    const mode=document.querySelector('input[name="import-mode"]:checked').value;
+    const importable=parsedRows.filter(r=>skipErrors?(r._state!=='err'):true);
+    const skipped=parsedRows.length-importable.length;
+    document.getElementById('conf-filename').textContent=selectedFile?.name||'–';
+    document.getElementById('conf-mode').textContent=mode==='skip'?'Lewati duplikat':'Perbarui duplikat';
+    document.getElementById('conf-import-count').textContent=importable.length;
+    document.getElementById('conf-skip-count').textContent=skipped;
+    const warns=parsedRows.filter(r=>r._state==='warn').length;
+    const errs=parsedRows.filter(r=>r._state==='err').length;
+    const warnBox=document.getElementById('conf-warn-box');
+    if(warns>0||errs>0){
+      warnBox.classList.remove('hidden');
+      document.getElementById('conf-warn-text').textContent=
+        `Terdapat ${errs} baris error dan ${warns} baris peringatan. `+
+        (skipErrors?'Baris error akan dilewati.':'Semua baris akan diproses.');
+    } else {
+      warnBox.classList.add('hidden');
+    }
+    ['chk-1','chk-2','chk-3'].forEach(id=>{document.getElementById(id).checked=false;});
+    updateNextBtn();
+  }
+
+  /* ── Import process simulation ── */
+  function runImport(){
+    const skipErrors=document.getElementById('skip-errors').checked;
+    const importable=parsedRows.filter(r=>skipErrors?(r._state!=='err'):true);
+    const toAdd=importable.filter(r=>r._state==='ok');
+    const toDup=importable.filter(r=>r._state==='warn');
+    const mode=document.querySelector('input[name="import-mode"]:checked').value;
+
+    const steps=[
+      {pct:8,label:'Menghubungkan ke server…'},
+      {pct:20,label:'Memvalidasi struktur data…'},
+      {pct:35,label:`Memproses ${toAdd.length} guru baru…`},
+      {pct:55,label:`Menangani ${toDup.length} data duplikat…`},
+      {pct:72,label:'Menyimpan ke database…'},
+      {pct:85,label:'Membuat akun pengguna…'},
+      {pct:95,label:'Memperbarui cache…'},
+      {pct:100,label:'Selesai!'},
+    ];
+
+    let i=0;
+    const interval=setInterval(()=>{
+      if(i>=steps.length){
+        clearInterval(interval);
+        finishImport(toAdd,toDup,mode,skipErrors,importable);
+        return;
+      }
+      const s=steps[i++];
+      document.getElementById('prog-bar').style.width=s.pct+'%';
+      document.getElementById('prog-pct').textContent=s.pct+'%';
+      document.getElementById('prog-label').textContent=s.label;
+      document.getElementById('import-status-text').textContent=s.label;
+    },480);
+  }
+
+  function finishImport(toAdd,toDup,mode,skipErrors,importable){
+    // Add valid rows to allGuru
+    const newImported=[];
+    const newUpdated=[];
+    toAdd.forEach(r=>{
+      const newId=Math.max(...allGuru.map(g=>g.id))+1+newImported.length;
+      allGuru.push({id:newId,nama:r.nama,nip:r.nip||'',nuptk:r.nuptk||'',mapel:r.mapel,jabatan:r.jabatan||'Guru Mapel',status:r.status,hp:r.hp||'–',email:r.email});
+      newImported.push(r.nama);
+    });
+    if(mode==='update'){
+      toDup.forEach(r=>{
+        const idx=allGuru.findIndex(g=>g.email===r.email);
+        if(idx!==-1){allGuru[idx]={...allGuru[idx],nama:r.nama,nip:r.nip||allGuru[idx].nip,mapel:r.mapel,status:r.status,hp:r.hp||allGuru[idx].hp};newUpdated.push(r.nama);}
+      });
+    }
+    const skippedCount=parsedRows.length-importable.length+(mode==='skip'?toDup.length:0);
+
+    // Build log
+    const logEl=document.getElementById('import-log');
+    const logs=[];
+    newImported.forEach(n=>logs.push({t:'ok',m:`✓ Tambah: ${n}`}));
+    newUpdated.forEach(n=>logs.push({t:'info',m:`↻ Perbarui: ${n}`}));
+    parsedRows.filter(r=>r._state==='err').forEach(r=>logs.push({t:'err',m:`✗ Lewati baris ${r._row}: ${r._errors.join(', ')}`}));
+    if(mode==='skip') toDup.forEach(r=>logs.push({t:'warn',m:`⚠ Lewati duplikat: ${r.email}`}));
+    logEl.innerHTML=logs.map(l=>`<div style="color:${l.t==='ok'?'var(--green)':l.t==='err'?'#ef4444':l.t==='warn'?'#d97706':'#3b82f6'}">${l.m}</div>`).join('');
+
+    // Show done
+    document.getElementById('res-imported').textContent=newImported.length;
+    document.getElementById('res-updated').textContent=newUpdated.length;
+    document.getElementById('res-skipped').textContent=skippedCount;
+    document.getElementById('import-processing').classList.add('hidden');
+    document.getElementById('shimmer-bar').classList.add('hidden');
+    document.getElementById('import-done').classList.remove('hidden');
+    document.getElementById('btn-finish').classList.remove('hidden');
+
+    // Update stat cards on main page
+    document.querySelectorAll('.stat-count').forEach(el=>el.textContent=allGuru.length);
+    showToast(`Import selesai: ${newImported.length} ditambah, ${newUpdated.length} diperbarui, ${skippedCount} dilewati`,'success');
+  }
+
+  function toggleLog(){
+    const log=document.getElementById('import-log');
+    const chev=document.getElementById('log-chevron');
+    log.classList.toggle('hidden');
+    chev.style.transform=log.classList.contains('hidden')?'':'rotate(180deg)';
+  }
+
+  /* ── Navigation ── */
+  function importNext(){
+    if(importStep===1){
+      parseFile();
+      renderPreview('all');
+      setStep(2);
+    } else if(importStep===2){
+      setupConfirmation();
+      setStep(3);
+    } else if(importStep===3){
+      setStep(4);
+      runImport();
+    }
+    updateNextBtn();
+  }
+
+  function importPrev(){
+    if(importStep===2) setStep(1);
+    else if(importStep===3) setStep(2);
+    updateNextBtn();
+  }
+
+  /* Initial render */
+  renderGuru();
+</script>
+</body>
+</html>

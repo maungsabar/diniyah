@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Input Nilai – e-Rapor Modern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+<style>
+  :root {
+    --green: #16a34a; --green-light: #22c55e; --green-dark: #15803d;
+    --orange: #ea580c; --orange-light: #f97316;
+    --sidebar-w: 260px;
+    --bg: #f0fdf4; --surface: #ffffff; --border: #dcfce7;
+    --text: #14532d; --text-muted: #4b7a5a; --text-subtle: #86b899;
+    --card: #ffffff; --card-border: #d1fae5;
+    --input-bg: #f7fdf9; --input-border: #bbf7d0;
+  }
+  html.dark {
+    --bg: #080f0a; --surface: #0d1f12; --border: #1a3524;
+    --text: #e2f5e9; --text-muted: #7abd8e; --text-subtle: #3d6b4f;
+    --card: #0f2416; --card-border: #1e4530;
+    --input-bg: #0d1f12; --input-border: #1e4530;
+  }
+  * { font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); margin: 0; }
+  #sidebar { position: fixed; left: 0; top: 0; height: 100vh; width: var(--sidebar-w); background: var(--surface); border-right: 1.5px solid var(--border); display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s; }
+  #sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); }
+  #main { margin-left: var(--sidebar-w); transition: margin-left 0.3s; min-height: 100vh; }
+  #main.expanded { margin-left: 0; }
+  .nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.15s; margin: 1px 8px; text-decoration: none; }
+  .nav-link:hover { background: rgba(22,163,74,0.08); color: var(--green); }
+  .nav-link.active { background: linear-gradient(135deg,rgba(22,163,74,0.15),rgba(22,163,74,0.08)); color: var(--green); font-weight: 600; }
+  .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .nav-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-subtle); padding: 12px 24px 4px; }
+  #topbar { background: var(--surface); border-bottom: 1.5px solid var(--border); padding: 0 24px; height: 64px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 50; }
+  .card { background: var(--card); border: 1.5px solid var(--card-border); border-radius: 16px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; border: none; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btn-primary { background: linear-gradient(135deg,var(--green),var(--green-dark)); color: white; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(22,163,74,0.35); }
+  .btn-orange { background: linear-gradient(135deg,var(--orange-light),var(--orange)); color: white; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: rgba(22,163,74,0.06); color: var(--green); }
+  .input { background: var(--input-bg); border: 1.5px solid var(--input-border); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; color: var(--text); width: 100%; transition: border-color 0.2s; }
+  .input:focus { border-color: var(--green-light); outline: none; box-shadow: 0 0 0 3px rgba(34,197,94,0.12); }
+  select.input { cursor: pointer; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: rgba(22,163,74,0.12); color: var(--green); }
+  .badge-orange { background: rgba(234,88,12,0.1); color: var(--orange); }
+  .badge-red { background: rgba(239,68,68,0.1); color: #ef4444; }
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  .nilai-input { width: 56px; background: var(--input-bg); border: 1.5px solid var(--input-border); border-radius: 8px; padding: 5px 6px; font-size: 13px; font-weight: 600; color: var(--text); text-align: center; transition: border-color 0.2s; }
+  .nilai-input:focus { border-color: var(--green-light); outline: none; }
+  .nilai-input.warning { border-color: #ea580c; background: rgba(234,88,12,0.05); }
+  .nilai-input.error { border-color: #ef4444; background: rgba(239,68,68,0.05); }
+  .nilai-final { font-size: 14px; font-weight: 800; min-width: 36px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-subtle); border-bottom: 1.5px solid var(--border); white-space: nowrap; background: rgba(22,163,74,0.04); }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(22,163,74,0.03); }
+
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(calc(-1 * var(--sidebar-w))); }
+    #sidebar.mobile-open { transform: translateX(0); }
+    #main { margin-left: 0 !important; }
+    .hide-mobile { display: none !important; }
+  }
+
+  /* ── Bobot Modal Styles ── */
+  .modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--card);border-radius:20px;border:1.5px solid var(--card-border);max-width:680px;width:calc(100% - 32px);box-shadow:0 24px 80px rgba(0,0,0,0.2); }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);} }
+  .modal { animation:fadeUp 0.25s ease; }
+
+  /* Bobot slider */
+  .bobot-slider {
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:6px; border-radius:99px;
+    background: var(--border); outline:none; cursor:pointer;
+    transition:opacity 0.2s;
+  }
+  .bobot-slider::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:18px; height:18px; border-radius:50%;
+    background:var(--green); cursor:pointer;
+    box-shadow:0 2px 6px rgba(22,163,74,0.4);
+    border:2px solid white;
+  }
+  .bobot-slider::-moz-range-thumb {
+    width:18px; height:18px; border-radius:50%;
+    background:var(--green); cursor:pointer;
+    border:2px solid white;
+    box-shadow:0 2px 6px rgba(22,163,74,0.4);
+  }
+  .bobot-slider.uts-slider::-webkit-slider-thumb { background:var(--orange); box-shadow:0 2px 6px rgba(234,88,12,0.4); }
+  .bobot-slider.uts-slider::-moz-range-thumb { background:var(--orange); }
+  .bobot-slider.uas-slider::-webkit-slider-thumb { background:#3b82f6; box-shadow:0 2px 6px rgba(59,130,246,0.4); }
+  .bobot-slider.uas-slider::-moz-range-thumb { background:#3b82f6; }
+
+  /* Preset chips */
+  .preset-chip {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:7px 14px; border-radius:10px; font-size:12.5px; font-weight:600;
+    cursor:pointer; border:1.5px solid var(--border);
+    background:var(--card); color:var(--text-muted); transition:all 0.15s;
+  }
+  .preset-chip:hover { border-color:var(--green-light); color:var(--green); background:rgba(22,163,74,0.06); }
+  .preset-chip.active { border-color:var(--green); background:rgba(22,163,74,0.1); color:var(--green); }
+
+  /* Donut chart */
+  .bobot-donut { position:relative; width:140px; height:140px; flex-shrink:0; }
+  .bobot-donut svg { transform:rotate(-90deg); }
+  .donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
+
+  /* Formula display */
+  .formula-box {
+    font-family:'DM Mono','Courier New',monospace;
+    font-size:12.5px; line-height:1.8;
+    padding:14px 16px; border-radius:12px;
+    background:var(--input-bg); border:1.5px solid var(--input-border);
+  }
+
+  /* Total indicator */
+  .total-pill {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:5px 14px; border-radius:99px; font-size:13px; font-weight:700;
+    transition:all 0.3s;
+  }
+  .total-pill.ok  { background:rgba(22,163,74,0.12); color:var(--green); }
+  .total-pill.err { background:rgba(239,68,68,0.12); color:#ef4444; }
+
+  /* Bobot info strip update animation */
+  @keyframes pulse-green { 0%,100%{background:rgba(22,163,74,0.08);}50%{background:rgba(22,163,74,0.22);} }
+  .strip-update { animation:pulse-green 0.6s ease; }
+
+  /* ── Import Nilai Styles ── */
+  .imp-modal { max-width:760px; }
+  /* Stepper */
+  .iv-stepper { display:flex; align-items:center; margin-bottom:20px; }
+  .iv-step { display:flex; align-items:center; gap:8px; flex:1; }
+  .iv-step-circle { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; border:2px solid var(--border); background:var(--card); color:var(--text-subtle); transition:all 0.3s; }
+  .iv-step.active .iv-step-circle { background:var(--green); color:white; border-color:var(--green); box-shadow:0 0 0 4px rgba(22,163,74,0.15); }
+  .iv-step.done   .iv-step-circle { background:var(--green-dark); color:white; border-color:var(--green-dark); }
+  .iv-step-label { font-size:11px; font-weight:600; color:var(--text-subtle); white-space:nowrap; transition:color 0.3s; }
+  .iv-step.active .iv-step-label { color:var(--green); }
+  .iv-step.done   .iv-step-label { color:var(--green-dark); }
+  .iv-step-line { flex:1; height:2px; background:var(--border); margin:0 6px; border-radius:2px; transition:background 0.4s; }
+  .iv-step-line.done { background:var(--green); }
+  /* Drop zone */
+  .iv-drop { border:2.5px dashed var(--input-border); border-radius:16px; padding:34px 24px; text-align:center; cursor:pointer; transition:all 0.2s; background:var(--input-bg); }
+  .iv-drop:hover,.iv-drop.over { border-color:var(--green-light); background:rgba(22,163,74,0.05); transform:scale(1.01); }
+  .iv-drop input[type=file] { display:none; }
+  /* Preview table */
+  .iv-ptable { width:100%; border-collapse:collapse; font-size:12px; }
+  .iv-ptable th { padding:7px 10px; background:rgba(22,163,74,0.07); border-bottom:1.5px solid var(--border); text-align:left; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-subtle); white-space:nowrap; position:sticky; top:0; z-index:1; }
+  .iv-ptable td { padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .iv-ptable tr:last-child td { border-bottom:none; }
+  .iv-ptable tr:hover td { background:rgba(22,163,74,0.02); }
+  .iv-ptable .r-ok   td:first-child { border-left:3px solid var(--green); }
+  .iv-ptable .r-warn td:first-child { border-left:3px solid #f59e0b; }
+  .iv-ptable .r-err  td:first-child { border-left:3px solid #ef4444; }
+  .ivb { display:inline-flex; align-items:center; gap:3px; padding:1px 6px; border-radius:99px; font-size:10px; font-weight:700; }
+  .ivb.ok   { background:rgba(22,163,74,0.1); color:var(--green); }
+  .ivb.warn { background:rgba(245,158,11,0.1); color:#d97706; }
+  .ivb.err  { background:rgba(239,68,68,0.1); color:#ef4444; }
+  /* Tab filter */
+  .iv-tab { padding:4px 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--text-muted); transition:all 0.15s; }
+  .iv-tab.active { background:var(--green); color:white; }
+  .iv-tab:hover:not(.active) { background:rgba(22,163,74,0.08); color:var(--green); }
+  /* Progress shimmer */
+  @keyframes ivshimmer { 0%{background-position:-400% 0}100%{background-position:400% 0} }
+  .iv-shimmer { background:linear-gradient(90deg,var(--border) 25%,rgba(22,163,74,0.15) 50%,var(--border) 75%); background-size:400% 100%; animation:ivshimmer 1.5s infinite; }
+  @keyframes ivspin { to { transform:rotate(360deg); } }
+  .iv-spin { animation:ivspin 1s linear infinite; display:inline-block; }
+  /* Match indicator */
+  .match-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:600; }
+
+  /* Nilai component rows */
+  .bobot-row {
+    display:grid; grid-template-columns:1fr auto auto; align-items:center;
+    gap:12px; padding:12px 0; border-bottom:1px solid var(--border);
+  }
+  .bobot-row:last-child { border-bottom:none; }
+  .bobot-label { font-size:13px; font-weight:600; }
+  .bobot-pct-input {
+    width:64px; text-align:center; background:var(--input-bg);
+    border:1.5px solid var(--input-border); border-radius:8px;
+    padding:5px 8px; font-size:14px; font-weight:700; color:var(--text);
+    transition:border-color 0.2s;
+  }
+  .bobot-pct-input:focus { border-color:var(--green-light); outline:none; }
+  .bobot-pct-input.err { border-color:#ef4444; }
+
+  /* Per-mapel override section */
+  .override-row {
+    display:flex; align-items:center; gap:10px; padding:9px 12px;
+    border-radius:10px; transition:background 0.15s;
+  }
+  .override-row:hover { background:rgba(22,163,74,0.04); }
+
+  /* History pill */
+  .hist-entry {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 12px; border-radius:10px; font-size:12px;
+    border:1px solid var(--border); background:var(--input-bg);
+    cursor:pointer; transition:border-color 0.15s;
+  }
+  .hist-entry:hover { border-color:var(--green-light); }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<!-- SIDEBAR (sama seperti dashboard) -->
+<aside id="sidebar">
+  <div class="flex items-center gap-3 p-5 border-b" style="border-color:var(--border)">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+    </div>
+    <div>
+      <p class="font-extrabold text-sm" style="background:linear-gradient(135deg,#16a34a,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">e-Rapor</p>
+      <p class="text-xs" style="color:var(--text-subtle)">Modern Edition</p>
+    </div>
+  </div>
+  <div class="mx-3 my-3 p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15)">
+    <p class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025</p>
+    <p class="text-xs mt-0.5" style="color:var(--text-muted)">Semester Ganjil · Aktif</p>
+  </div>
+  <nav class="flex-1 overflow-y-auto py-2">
+    <p class="nav-section">Utama</p>
+    <a href="dashboard.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard</a>
+    <p class="nav-section">Data Master</p>
+    <a href="master-lembaga.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>Data Lembaga</a>
+    <a href="master-tahunajaran.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>Tahun Ajaran</a>
+    <a href="master-kelas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>Kelas</a>
+    <a href="master-siswa.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Siswa</a>
+    <a href="master-guru.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Guru</a>
+    <a href="master-mapel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Mata Pelajaran</a>
+    <p class="nav-section">Penilaian</p>
+    <a href="input-nilai.html" class="nav-link active"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Input Nilai</a>
+    <a href="rekap-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Rekap Nilai</a>
+    <p class="nav-section">Laporan</p>
+    <a href="cetak-rapor.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>Cetak Rapor</a>
+    <a href="export-excel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Export Excel</a>
+    <p class="nav-section">Sistem</p>
+    <a href="users.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Manajemen User</a>
+    <a href="log-aktivitas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>Log Aktivitas</a>
+    <a href="backup.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8 1.79 8 4"/></svg>Backup Database</a>
+  </nav>
+  <div class="p-4 border-t" style="border-color:var(--border)">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Administrator</p><p class="text-xs truncate" style="color:var(--text-muted)">admin@erapor.id</p></div>
+      <a href="index.html" class="p-1.5 rounded-lg text-red-400 hover:text-red-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></a>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg" style="color:var(--text-muted)"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="flex items-center gap-2 text-sm hide-mobile" style="color:var(--text-muted)">
+      e-Rapor <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      Penilaian <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-semibold" style="color:var(--text)">Input Nilai</span>
+    </div>
+    <div class="flex-1"></div>
+    <button onclick="toggleDark()" class="p-2 rounded-lg" style="color:var(--text-muted)">
+      <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.364 2.05a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM21 11h1a1 1 0 110 2h-1a1 1 0 110-2zM5.636 4.05a1 1 0 011.414 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707zM3 11H2a1 1 0 100 2h1a1 1 0 100-2zm14.657 8.657l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 011.414-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zm-6.364-1.343a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM12 7a5 5 0 110 10A5 5 0 0112 7z"/></svg>
+      <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+  </header>
+
+  <main class="p-6">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold">Input Nilai</h1>
+        <p class="text-sm mt-0.5" style="color:var(--text-muted)">Perhitungan otomatis berdasarkan bobot yang dikonfigurasi</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-ghost" onclick="openBobotModal()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          Atur Bobot Nilai
+        </button>
+        <button class="btn btn-ghost" onclick="downloadTemplatNilai()" title="Download template Excel untuk import nilai">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Template Excel
+        </button>
+        <button class="btn btn-ghost" onclick="openImportNilai()" style="color:var(--orange);border-color:rgba(234,88,12,0.3)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Import Excel
+        </button>
+        <button class="btn btn-ghost" onclick="showToast('Data disimpan draft','success')">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          Simpan Draft
+        </button>
+        <button class="btn btn-primary" onclick="showToast('Nilai berhasil dipublikasi! Notifikasi dikirim ke orang tua.','success')">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Publish Nilai
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card p-4 mb-5">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Tahun Ajaran</label>
+          <select class="input text-sm h-9"><option>2024/2025</option><option>2023/2024</option></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Semester</label>
+          <select class="input text-sm h-9"><option>Ganjil</option><option>Genap</option></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Kelas</label>
+          <select class="input text-sm h-9" onchange="filterKelas()"><option>7A</option><option>7B</option><option>8A</option><option>8B</option></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" style="color:var(--text-muted)">Mata Pelajaran</label>
+          <select class="input text-sm h-9" onchange="filterMapel()">
+            <option>Matematika</option><option>IPA</option><option>IPS</option><option>B. Indonesia</option><option>B. Inggris</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Bobot Info Strip -->
+    <div class="flex flex-wrap gap-3 mb-5" id="bobot-strip">
+      <div class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold" style="background:rgba(22,163,74,0.08);color:var(--green)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        KKM Matematika: <span id="strip-kkm">70</span>
+      </div>
+      <div id="strip-bobot" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold" style="background:rgba(234,88,12,0.08);color:var(--orange)">
+        Bobot: Harian <span id="sw-h">20</span>% · UTS <span id="sw-uts">30</span>% · UAS <span id="sw-uas">50</span>%
+      </div>
+      <div id="strip-formula" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold" style="background:rgba(59,130,246,0.08);color:#3b82f6">
+        Formula: (<span id="sf-h">ΣH/n × 0.20</span>) + (<span id="sf-uts">UTS × 0.30</span>) + (<span id="sf-uas">UAS × 0.50</span>)
+      </div>
+      <button onclick="openBobotModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors" style="background:rgba(22,163,74,0.06);color:var(--green);border:1px dashed rgba(22,163,74,0.3)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        Ubah Bobot
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="card overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b" style="border-color:var(--card-border)">
+        <div>
+          <h3 class="font-bold text-sm">Daftar Nilai – Kelas 7A · Matematika</h3>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted)">32 siswa · Guru: Bu Sri Wahyuni</p>
+        </div>
+        <div class="flex gap-2">
+          <div class="relative">
+            <input type="text" placeholder="Cari siswa..." class="input text-xs h-8 pl-7 w-36" style="border-radius:20px" />
+            <svg class="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2" style="color:var(--text-subtle)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <button class="btn btn-sm btn-ghost" onclick="openImportNilai()" style="color:var(--orange);border-color:rgba(234,88,12,0.3)">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Import
+          </button>
+          <button class="btn btn-sm btn-ghost" onclick="isiOtomatis()">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Auto Fill Demo
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table id="nilai-table">
+          <thead>
+            <tr>
+              <th style="width:40px">#</th>
+              <th>NIS</th>
+              <th style="min-width:150px">Nama Siswa</th>
+              <th style="text-align:center">H1</th>
+              <th style="text-align:center">H2</th>
+              <th style="text-align:center">H3</th>
+              <th style="text-align:center">H4</th>
+              <th style="text-align:center;background:rgba(22,163,74,0.06)">R.Harian</th>
+              <th style="text-align:center">UTS</th>
+              <th style="text-align:center">UAS</th>
+              <th style="text-align:center;background:rgba(22,163,74,0.1)">Nilai Akhir</th>
+              <th style="text-align:center">Predikat</th>
+              <th style="text-align:center">Ket</th>
+            </tr>
+          </thead>
+          <tbody id="nilai-tbody">
+            <!-- Generated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer stats -->
+      <div class="p-4 border-t grid grid-cols-2 md:grid-cols-4 gap-4" style="border-color:var(--card-border)">
+        <div class="text-center">
+          <p class="text-xl font-extrabold" id="stat-avg" style="color:var(--green)">–</p>
+          <p class="text-xs" style="color:var(--text-muted)">Rata-rata Kelas</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xl font-extrabold" id="stat-max">–</p>
+          <p class="text-xs" style="color:var(--text-muted)">Nilai Tertinggi</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xl font-extrabold" id="stat-min">–</p>
+          <p class="text-xs" style="color:var(--text-muted)">Nilai Terendah</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xl font-extrabold" id="stat-remedial" style="color:var(--orange)">–</p>
+          <p class="text-xs" style="color:var(--text-muted)">Siswa Remedial</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px"></div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  MODAL PENGATURAN BOBOT NILAI                          -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="bobot-modal" class="modal-overlay" onclick="if(event.target===this)closeBobotModal()">
+  <div class="modal overflow-hidden" style="max-height:92vh;display:flex;flex-direction:column;">
+
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style="border-color:var(--card-border)">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(22,163,74,0.1)">
+          <svg class="w-5 h-5" style="color:var(--green)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-base">Pengaturan Bobot Nilai</h2>
+          <p class="text-xs" style="color:var(--text-muted)">Konfigurasi persentase bobot komponen penilaian</p>
+        </div>
+      </div>
+      <button onclick="closeBobotModal()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 text-red-400 text-lg transition-colors">✕</button>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="overflow-y-auto flex-1 px-6 py-5 space-y-6">
+
+      <!-- ① Scope selector: global vs per-mapel -->
+      <div>
+        <p class="text-xs font-bold mb-2" style="color:var(--text-muted)">CAKUPAN PENGATURAN</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="scope-global" onclick="setScope('global')" class="p-3 rounded-xl border-2 text-left transition-all" style="border-color:var(--green);background:rgba(22,163,74,0.06)">
+            <p class="font-bold text-sm" style="color:var(--green)">🌐 Global</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Berlaku untuk semua mata pelajaran</p>
+          </button>
+          <button id="scope-mapel" onclick="setScope('mapel')" class="p-3 rounded-xl border-2 text-left transition-all" style="border-color:var(--border);background:var(--card)">
+            <p class="font-bold text-sm" style="color:var(--text-muted)">📚 Per Mata Pelajaran</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Override bobot khusus per mapel</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- ② Preset Bobot -->
+      <div>
+        <p class="text-xs font-bold mb-2" style="color:var(--text-muted)">PRESET CEPAT</p>
+        <div class="flex flex-wrap gap-2" id="preset-list">
+          <button class="preset-chip active" data-h="20" data-uts="30" data-uas="50" onclick="applyPreset(this)">
+            📋 Standar (20/30/50)
+          </button>
+          <button class="preset-chip" data-h="30" data-uts="30" data-uas="40" onclick="applyPreset(this)">
+            ⚖️ Seimbang (30/30/40)
+          </button>
+          <button class="preset-chip" data-h="40" data-uts="20" data-uas="40" onclick="applyPreset(this)">
+            📝 Harian Dominan (40/20/40)
+          </button>
+          <button class="preset-chip" data-h="20" data-uts="20" data-uas="60" onclick="applyPreset(this)">
+            🎯 UAS Dominan (20/20/60)
+          </button>
+          <button class="preset-chip" data-h="33" data-uts="33" data-uas="34" onclick="applyPreset(this)">
+            🔢 Rata-rata (33/33/34)
+          </button>
+          <button class="preset-chip" data-h="25" data-uts="25" data-uas="50" onclick="applyPreset(this)">
+            📐 Klasik (25/25/50)
+          </button>
+        </div>
+      </div>
+
+      <!-- ③ Main slider panel -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Sliders -->
+        <div>
+          <p class="text-xs font-bold mb-4" style="color:var(--text-muted)">ATUR BOBOT KOMPONEN</p>
+          <div class="space-y-5">
+            <!-- Harian -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full" style="background:var(--green);flex-shrink:0"></span>
+                  <span class="text-sm font-bold">Nilai Harian</span>
+                  <span class="badge badge-green text-xs">H1–H<span id="harian-count-badge">4</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="bobot-h-input" min="0" max="100" value="20"
+                    class="bobot-pct-input" onchange="syncFromInput('h',this.value)" oninput="syncFromInput('h',this.value)"/>
+                  <span class="text-sm font-bold" style="color:var(--text-muted)">%</span>
+                </div>
+              </div>
+              <input type="range" id="bobot-h-slider" min="0" max="100" value="20" step="1"
+                class="bobot-slider" oninput="syncFromSlider('h',this.value)"/>
+            </div>
+            <!-- UTS -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full" style="background:var(--orange);flex-shrink:0"></span>
+                  <span class="text-sm font-bold">UTS</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="bobot-uts-input" min="0" max="100" value="30"
+                    class="bobot-pct-input" onchange="syncFromInput('uts',this.value)" oninput="syncFromInput('uts',this.value)"/>
+                  <span class="text-sm font-bold" style="color:var(--text-muted)">%</span>
+                </div>
+              </div>
+              <input type="range" id="bobot-uts-slider" min="0" max="100" value="30" step="1"
+                class="bobot-slider uts-slider" oninput="syncFromSlider('uts',this.value)"/>
+            </div>
+            <!-- UAS -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full" style="background:#3b82f6;flex-shrink:0"></span>
+                  <span class="text-sm font-bold">UAS</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="bobot-uas-input" min="0" max="100" value="50"
+                    class="bobot-pct-input" onchange="syncFromInput('uas',this.value)" oninput="syncFromInput('uas',this.value)"/>
+                  <span class="text-sm font-bold" style="color:var(--text-muted)">%</span>
+                </div>
+              </div>
+              <input type="range" id="bobot-uas-slider" min="0" max="100" value="50" step="1"
+                class="bobot-slider uas-slider" oninput="syncFromSlider('uas',this.value)"/>
+            </div>
+          </div>
+
+          <!-- Total indicator -->
+          <div class="mt-4 flex items-center justify-between p-3 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+            <span class="text-sm font-semibold">Total Bobot</span>
+            <div id="total-pill" class="total-pill ok">
+              <span id="total-val">100</span>% ✓
+            </div>
+          </div>
+
+          <!-- Jumlah Harian -->
+          <div class="mt-3 p-3 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm font-semibold">Jumlah Nilai Harian</p>
+                <p class="text-xs mt-0.5" style="color:var(--text-muted)">Banyak kolom H yang ditampilkan di tabel</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="changeHarianCount(-1)" class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-lg" style="background:var(--border);color:var(--text-muted)">−</button>
+                <span id="harian-count" class="text-xl font-extrabold w-6 text-center">4</span>
+                <button onclick="changeHarianCount(1)" class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-lg" style="background:var(--green);color:white">+</button>
+              </div>
+            </div>
+            <div class="flex gap-1.5 mt-2">
+              <span id="hc-1" class="px-2 py-0.5 rounded text-xs font-bold" style="background:rgba(22,163,74,0.12);color:var(--green)">H1</span>
+              <span id="hc-2" class="px-2 py-0.5 rounded text-xs font-bold" style="background:rgba(22,163,74,0.12);color:var(--green)">H2</span>
+              <span id="hc-3" class="px-2 py-0.5 rounded text-xs font-bold" style="background:rgba(22,163,74,0.12);color:var(--green)">H3</span>
+              <span id="hc-4" class="px-2 py-0.5 rounded text-xs font-bold" style="background:rgba(22,163,74,0.12);color:var(--green)">H4</span>
+              <span id="hc-5" class="px-2 py-0.5 rounded text-xs font-bold" style="background:var(--border);color:var(--text-subtle)">H5</span>
+              <span id="hc-6" class="px-2 py-0.5 rounded text-xs font-bold" style="background:var(--border);color:var(--text-subtle)">H6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right panel: donut + formula + predikat -->
+        <div class="space-y-4">
+          <!-- Donut chart -->
+          <div>
+            <p class="text-xs font-bold mb-3" style="color:var(--text-muted)">VISUALISASI DISTRIBUSI</p>
+            <div class="flex items-center gap-4">
+              <div class="bobot-donut">
+                <svg width="140" height="140" viewBox="0 0 140 140">
+                  <circle cx="70" cy="70" r="54" fill="none" stroke="var(--border)" stroke-width="16"/>
+                  <circle id="donut-h"   cx="70" cy="70" r="54" fill="none" stroke="#16a34a" stroke-width="16" stroke-dasharray="339.3" stroke-dashoffset="0"/>
+                  <circle id="donut-uts" cx="70" cy="70" r="54" fill="none" stroke="#ea580c" stroke-width="16" stroke-dasharray="339.3" stroke-dashoffset="0"/>
+                  <circle id="donut-uas" cx="70" cy="70" r="54" fill="none" stroke="#3b82f6" stroke-width="16" stroke-dasharray="339.3" stroke-dashoffset="0"/>
+                </svg>
+                <div class="donut-center">
+                  <p class="text-xl font-extrabold" id="donut-center-val">100%</p>
+                  <p class="text-xs" style="color:var(--text-muted)">Total</p>
+                </div>
+              </div>
+              <div class="space-y-2 flex-1">
+                <div class="flex items-center gap-2 text-sm">
+                  <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#16a34a"></span>
+                  <span class="flex-1">Harian</span>
+                  <span class="font-extrabold" id="leg-h" style="color:#16a34a">20%</span>
+                </div>
+                <div class="flex items-center gap-2 text-sm">
+                  <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#ea580c"></span>
+                  <span class="flex-1">UTS</span>
+                  <span class="font-extrabold" id="leg-uts" style="color:#ea580c">30%</span>
+                </div>
+                <div class="flex items-center gap-2 text-sm">
+                  <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#3b82f6"></span>
+                  <span class="flex-1">UAS</span>
+                  <span class="font-extrabold" id="leg-uas" style="color:#3b82f6">50%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live formula preview -->
+          <div>
+            <p class="text-xs font-bold mb-2" style="color:var(--text-muted)">FORMULA PERHITUNGAN</p>
+            <div class="formula-box" id="formula-preview">
+              <div style="color:var(--text-muted)">Nilai Akhir =</div>
+              <div id="fp-h"   style="color:#16a34a">  (Rata-rata Harian × 20%)</div>
+              <div id="fp-uts" style="color:#ea580c">+ (UTS × 30%)</div>
+              <div id="fp-uas" style="color:#3b82f6">+ (UAS × 50%)</div>
+              <div class="mt-1 pt-1" style="border-top:1px solid var(--border);color:var(--text-muted)">
+                Contoh: (80 × 0.20) + (75 × 0.30) + (85 × 0.50) = <span id="fp-example" style="color:var(--green);font-weight:700">81.0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Predikat thresholds -->
+          <div>
+            <p class="text-xs font-bold mb-2" style="color:var(--text-muted)">BATAS PREDIKAT</p>
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full" style="background:#16a34a"></span>
+                <span class="font-bold" style="color:#16a34a">A (Sangat Baik)</span>
+                <span class="flex-1 text-right" style="color:var(--text-muted)">
+                  <input type="number" id="pred-a" value="86" min="0" max="100" class="bobot-pct-input" style="width:52px" onchange="updatePredikat()"/> – 100
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full" style="background:#22c55e"></span>
+                <span class="font-bold" style="color:#22c55e">B (Baik)</span>
+                <span class="flex-1 text-right" style="color:var(--text-muted)">
+                  <input type="number" id="pred-b" value="71" min="0" max="100" class="bobot-pct-input" style="width:52px" onchange="updatePredikat()"/> – <span id="pred-b-max">85</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full" style="background:#ea580c"></span>
+                <span class="font-bold" style="color:#ea580c">C (Cukup)</span>
+                <span class="flex-1 text-right" style="color:var(--text-muted)">
+                  <input type="number" id="pred-c" value="56" min="0" max="100" class="bobot-pct-input" style="width:52px" onchange="updatePredikat()"/> – <span id="pred-c-max">70</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full" style="background:#ef4444"></span>
+                <span class="font-bold" style="color:#ef4444">D (Kurang)</span>
+                <span class="flex-1 text-right" style="color:var(--text-muted)">0 – <span id="pred-d-max">55</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ④ Per-mapel override section (shown when scope = mapel) -->
+      <div id="mapel-override-section" class="hidden">
+        <p class="text-xs font-bold mb-3" style="color:var(--text-muted)">OVERRIDE BOBOT PER MATA PELAJARAN</p>
+        <p class="text-xs mb-3" style="color:var(--text-muted)">Aktifkan toggle untuk menggunakan bobot berbeda dari global. Bobot yang dinonaktifkan menggunakan nilai global.</p>
+        <div class="space-y-1" id="mapel-override-list">
+          <!-- generated by JS -->
+        </div>
+      </div>
+
+      <!-- ⑤ History riwayat pengaturan -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-bold" style="color:var(--text-muted)">RIWAYAT PENGATURAN</p>
+          <button onclick="clearHistory()" class="text-xs" style="color:#ef4444">Hapus semua</button>
+        </div>
+        <div class="space-y-2" id="bobot-history">
+          <!-- generated by JS -->
+        </div>
+      </div>
+
+    </div><!-- /scrollable body -->
+
+    <!-- Modal Footer -->
+    <div class="flex items-center justify-between px-6 py-4 border-t flex-shrink-0" style="border-color:var(--card-border);background:var(--card)">
+      <div class="flex gap-2 items-center">
+        <button onclick="resetBobot()" class="btn btn-ghost btn-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Reset Default
+        </button>
+        <span id="unsaved-badge" class="hidden badge badge-orange text-xs">● Belum disimpan</span>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeBobotModal()" class="btn btn-ghost">Batal</button>
+        <button id="save-bobot-btn" onclick="saveBobot()" class="btn btn-primary">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Simpan & Terapkan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ── Core ── */
+  function toggleSidebar(){const s=document.getElementById('sidebar'),m=document.getElementById('main');if(window.innerWidth<768)s.classList.toggle('mobile-open');else{s.classList.toggle('collapsed');m.classList.toggle('expanded');}}
+  function toggleDark(){document.documentElement.classList.toggle('dark');localStorage.setItem('dark',document.documentElement.classList.contains('dark'));}
+  if(localStorage.getItem('dark')==='true')document.documentElement.classList.add('dark');
+  function showToast(msg,type='success'){const c={success:'#16a34a',error:'#ef4444',warning:'#ea580c'}[type]||'#16a34a';const t=document.createElement('div');t.style.cssText=`background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.1);color:var(--text);max-width:340px`;t.innerHTML=`<span style="color:${c};font-size:15px">${type==='success'?'✓':type==='error'?'✗':'!'}</span><span>${msg}</span>`;document.getElementById('toast-container').appendChild(t);setTimeout(()=>t.remove(),4000);}
+
+  /* ── Bobot State ── */
+  let bobot = { h: 20, uts: 30, uas: 50 };      // live (modal editing)
+  let appliedBobot = { h: 20, uts: 30, uas: 50 }; // last saved/applied
+  let harianCount = 4;
+  let bobotScope = 'global';
+  let predikatBounds = { a: 86, b: 71, c: 56 };
+
+  const mapelList = ['Matematika','IPA','IPS','Bahasa Indonesia','Bahasa Inggris','PPKn','PAI','PJOK','Seni Budaya','Informatika'];
+  let mapelOverrides = {};   // { 'Matematika': {h:25,uts:25,uas:50,active:true}, ... }
+
+  const historyKey = 'erapor_bobot_history';
+  let bobotHistory = JSON.parse(localStorage.getItem(historyKey)||'[]');
+
+  /* ── Open / Close ── */
+  function openBobotModal(){
+    bobot = {...appliedBobot};
+    syncAllUI();
+    renderMapelOverrides();
+    renderHistory();
+    document.getElementById('unsaved-badge').classList.add('hidden');
+    document.getElementById('bobot-modal').classList.add('open');
+  }
+  function closeBobotModal(){document.getElementById('bobot-modal').classList.remove('open');}
+
+  /* ── Scope toggle ── */
+  function setScope(s){
+    bobotScope=s;
+    document.getElementById('scope-global').style.borderColor = s==='global'?'var(--green)':'var(--border)';
+    document.getElementById('scope-global').style.background  = s==='global'?'rgba(22,163,74,0.06)':'var(--card)';
+    document.getElementById('scope-mapel').style.borderColor = s==='mapel'?'var(--green)':'var(--border)';
+    document.getElementById('scope-mapel').style.background  = s==='mapel'?'rgba(22,163,74,0.06)':'var(--card)';
+    document.getElementById('mapel-override-section').classList.toggle('hidden', s!=='mapel');
+  }
+
+  /* ── Slider/Input sync ── */
+  function syncFromSlider(key, val){
+    bobot[key] = parseInt(val);
+    document.getElementById('bobot-'+key+'-input').value = val;
+    onBobotChange();
+  }
+  function syncFromInput(key, val){
+    const v = Math.max(0,Math.min(100,parseInt(val)||0));
+    bobot[key] = v;
+    document.getElementById('bobot-'+key+'-slider').value = v;
+    document.getElementById('bobot-'+key+'-input').value = v;
+    onBobotChange();
+  }
+  function syncAllUI(){
+    ['h','uts','uas'].forEach(k=>{
+      document.getElementById('bobot-'+k+'-slider').value = bobot[k];
+      document.getElementById('bobot-'+k+'-input').value = bobot[k];
+    });
+    onBobotChange();
+    document.getElementById('harian-count').textContent = harianCount;
+    document.getElementById('harian-count-badge').textContent = harianCount;
+    updateHarianBadges();
+  }
+
+  /* ── Main change handler ── */
+  function onBobotChange(){
+    const total = bobot.h + bobot.uts + bobot.uas;
+    // Total pill
+    const pill = document.getElementById('total-pill');
+    document.getElementById('total-val').textContent = total;
+    pill.className = 'total-pill '+(total===100?'ok':'err');
+    pill.innerHTML = `<span id="total-val">${total}</span>% ${total===100?'✓':'✗ Harus = 100'}`;
+    document.getElementById('donut-center-val').textContent = total+'%';
+    // Save button
+    document.getElementById('save-bobot-btn').disabled = total!==100;
+    document.getElementById('save-bobot-btn').style.opacity = total!==100?'0.5':'1';
+    // Unsaved indicator
+    const changed = bobot.h!==appliedBobot.h||bobot.uts!==appliedBobot.uts||bobot.uas!==appliedBobot.uas;
+    document.getElementById('unsaved-badge').classList.toggle('hidden',!changed);
+    // Update donut, legend, formula
+    updateDonut();
+    updateLegend();
+    updateFormula();
+    updateSliderTrack();
+    // Deactivate preset chips if no match
+    syncPresetChips();
+  }
+
+  function updateDonut(){
+    const CIRC = 2 * Math.PI * 54; // 339.3
+    const {h,uts,uas} = bobot;
+    const total = h+uts+uas||1;
+    const segH   = (h/total)*CIRC;
+    const segUts = (uts/total)*CIRC;
+    const segUas = (uas/total)*CIRC;
+    const offH   = 0;
+    const offUts = CIRC - segH;
+    const offUas = CIRC - segH - segUts;
+    document.getElementById('donut-h').style.strokeDashoffset   = offH;
+    document.getElementById('donut-h').style.strokeDasharray    = segH+' '+(CIRC-segH);
+    document.getElementById('donut-uts').style.strokeDashoffset = offUts;
+    document.getElementById('donut-uts').style.strokeDasharray  = segUts+' '+(CIRC-segUts);
+    document.getElementById('donut-uas').style.strokeDashoffset = offUas;
+    document.getElementById('donut-uas').style.strokeDasharray  = segUas+' '+(CIRC-segUas);
+  }
+
+  function updateLegend(){
+    document.getElementById('leg-h').textContent   = bobot.h+'%';
+    document.getElementById('leg-uts').textContent = bobot.uts+'%';
+    document.getElementById('leg-uas').textContent = bobot.uas+'%';
+  }
+
+  function updateFormula(){
+    const fh  = (bobot.h/100).toFixed(2);
+    const futs= (bobot.uts/100).toFixed(2);
+    const fuas= (bobot.uas/100).toFixed(2);
+    document.getElementById('fp-h').textContent   = `  (Rata-rata Harian × ${bobot.h}%)`;
+    document.getElementById('fp-uts').textContent = `+ (UTS × ${bobot.uts}%)`;
+    document.getElementById('fp-uas').textContent = `+ (UAS × ${bobot.uas}%)`;
+    // Example: H avg=80, UTS=75, UAS=85
+    const ex = (80*(bobot.h/100)+75*(bobot.uts/100)+85*(bobot.uas/100)).toFixed(1);
+    document.getElementById('fp-example').textContent = ex;
+  }
+
+  function updateSliderTrack(){
+    ['h','uts','uas'].forEach(k=>{
+      const sl = document.getElementById('bobot-'+k+'-slider');
+      const val = bobot[k];
+      const colors = {h:'#16a34a',uts:'#ea580c',uas:'#3b82f6'};
+      sl.style.background = `linear-gradient(to right, ${colors[k]} ${val}%, var(--border) ${val}%)`;
+    });
+  }
+
+  function syncPresetChips(){
+    document.querySelectorAll('.preset-chip').forEach(c=>{
+      const match = parseInt(c.dataset.h)===bobot.h && parseInt(c.dataset.uts)===bobot.uts && parseInt(c.dataset.uas)===bobot.uas;
+      c.classList.toggle('active',match);
+    });
+  }
+
+  /* ── Preset ── */
+  function applyPreset(el){
+    bobot = {h:parseInt(el.dataset.h),uts:parseInt(el.dataset.uts),uas:parseInt(el.dataset.uas)};
+    syncAllUI();
+    document.querySelectorAll('.preset-chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  /* ── Harian count ── */
+  function changeHarianCount(delta){
+    harianCount = Math.max(1,Math.min(6,harianCount+delta));
+    document.getElementById('harian-count').textContent = harianCount;
+    document.getElementById('harian-count-badge').textContent = harianCount;
+    updateHarianBadges();
+    // Rebuild table columns
+    rebuildNilaiTable();
+  }
+  function updateHarianBadges(){
+    for(let i=1;i<=6;i++){
+      const el=document.getElementById('hc-'+i);
+      if(!el)continue;
+      const active=i<=harianCount;
+      el.style.background = active?'rgba(22,163,74,0.12)':'var(--border)';
+      el.style.color = active?'var(--green)':'var(--text-subtle)';
+    }
+  }
+
+  /* ── Predikat bounds ── */
+  function updatePredikat(){
+    predikatBounds.a = parseInt(document.getElementById('pred-a').value)||86;
+    predikatBounds.b = parseInt(document.getElementById('pred-b').value)||71;
+    predikatBounds.c = parseInt(document.getElementById('pred-c').value)||56;
+    document.getElementById('pred-b-max').textContent = predikatBounds.a-1;
+    document.getElementById('pred-c-max').textContent = predikatBounds.b-1;
+    document.getElementById('pred-d-max').textContent = predikatBounds.c-1;
+    // Re-render table with new predikat
+    renderNilaiTable();
+  }
+
+  /* ── Per-mapel override ── */
+  function renderMapelOverrides(){
+    document.getElementById('mapel-override-list').innerHTML = mapelList.map(m=>{
+      const ov = mapelOverrides[m]||{h:bobot.h,uts:bobot.uts,uas:bobot.uas,active:false};
+      return `
+      <div class="override-row">
+        <div class="flex items-center gap-2 flex-1">
+          <button onclick="toggleOverride('${m}',this)" class="w-9 h-5 rounded-full transition-colors flex-shrink-0 relative ${ov.active?'':'bg-gray-300'}" style="${ov.active?'background:var(--green)':''}" id="ov-toggle-${m.replace(/ /g,'_')}">
+            <span class="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${ov.active?'right-0.5':'left-0.5'}"></span>
+          </button>
+          <span class="text-sm font-semibold">${m}</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs ${ov.active?'':'opacity-40'}" id="ov-vals-${m.replace(/ /g,'_')}">
+          <span style="color:#16a34a">H:<input type="number" value="${ov.h}" min="0" max="100" class="bobot-pct-input" style="width:44px" onchange="updateOverride('${m}','h',this.value)" ${ov.active?'':'disabled'}/>%</span>
+          <span style="color:#ea580c">U:<input type="number" value="${ov.uts}" min="0" max="100" class="bobot-pct-input" style="width:44px" onchange="updateOverride('${m}','uts',this.value)" ${ov.active?'':'disabled'}/>%</span>
+          <span style="color:#3b82f6">A:<input type="number" value="${ov.uas}" min="0" max="100" class="bobot-pct-input" style="width:44px" onchange="updateOverride('${m}','uas',this.value)" ${ov.active?'':'disabled'}/>%</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleOverride(m, btn){
+    if(!mapelOverrides[m]) mapelOverrides[m]={h:bobot.h,uts:bobot.uts,uas:bobot.uas,active:false};
+    mapelOverrides[m].active = !mapelOverrides[m].active;
+    renderMapelOverrides();
+  }
+  function updateOverride(m,key,val){
+    if(!mapelOverrides[m])mapelOverrides[m]={h:bobot.h,uts:bobot.uts,uas:bobot.uas,active:true};
+    mapelOverrides[m][key]=parseInt(val)||0;
+  }
+
+  /* ── History ── */
+  function renderHistory(){
+    const el = document.getElementById('bobot-history');
+    if(!bobotHistory.length){el.innerHTML='<p class="text-xs" style="color:var(--text-subtle)">Belum ada riwayat pengaturan</p>';return;}
+    el.innerHTML = bobotHistory.slice(0,5).map((h,i)=>`
+      <div class="hist-entry" onclick="applyHistEntry(${i})">
+        <div>
+          <p class="font-semibold">H:${h.bobot.h}% · UTS:${h.bobot.uts}% · UAS:${h.bobot.uas}%</p>
+          <p style="color:var(--text-muted)">${h.label||''} · ${h.time}</p>
+        </div>
+        <span class="text-xs px-2 py-1 rounded-lg" style="background:rgba(22,163,74,0.1);color:var(--green)">Terapkan</span>
+      </div>`).join('');
+  }
+  function applyHistEntry(i){
+    const h = bobotHistory[i];
+    bobot = {...h.bobot};
+    harianCount = h.harianCount||4;
+    syncAllUI();
+    showToast('Riwayat bobot diterapkan ke editor','success');
+  }
+  function clearHistory(){
+    bobotHistory=[];localStorage.removeItem(historyKey);
+    renderHistory();showToast('Riwayat dihapus','success');
+  }
+
+  /* ── Reset ── */
+  function resetBobot(){
+    bobot={h:20,uts:30,uas:50};
+    syncAllUI();
+    showToast('Bobot direset ke standar (20/30/50)','success');
+  }
+
+  /* ── Save & Apply ── */
+  function saveBobot(){
+    const total = bobot.h+bobot.uts+bobot.uas;
+    if(total!==100){showToast('Total bobot harus 100%','error');return;}
+    appliedBobot = {...bobot};
+    // Save to history
+    const entry = {
+      bobot:{...bobot}, harianCount,
+      time: new Date().toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),
+      label: `${bobotScope==='mapel'?'Per-Mapel':'Global'} · ${harianCount} Harian`
+    };
+    bobotHistory.unshift(entry);
+    if(bobotHistory.length>10)bobotHistory.pop();
+    localStorage.setItem(historyKey,JSON.stringify(bobotHistory));
+    // Update strip
+    updateBobotStrip();
+    // Rebuild table
+    rebuildNilaiTable();
+    renderNilaiTable();
+    closeBobotModal();
+    showToast(`Bobot berhasil diterapkan: Harian ${bobot.h}% · UTS ${bobot.uts}% · UAS ${bobot.uas}%`,'success');
+  }
+
+  /* ── Update info strip ── */
+  function updateBobotStrip(){
+    document.getElementById('sw-h').textContent   = appliedBobot.h;
+    document.getElementById('sw-uts').textContent = appliedBobot.uts;
+    document.getElementById('sw-uas').textContent = appliedBobot.uas;
+    document.getElementById('sf-h').textContent   = `ΣH/n × ${(appliedBobot.h/100).toFixed(2)}`;
+    document.getElementById('sf-uts').textContent = `UTS × ${(appliedBobot.uts/100).toFixed(2)}`;
+    document.getElementById('sf-uas').textContent = `UAS × ${(appliedBobot.uas/100).toFixed(2)}`;
+    // Pulse animation
+    const strip = document.getElementById('strip-bobot');
+    strip.classList.remove('strip-update');
+    void strip.offsetWidth; // reflow
+    strip.classList.add('strip-update');
+  }
+
+  /* ── Nilai computation (uses appliedBobot) ── */
+  const siswaSample = [
+    'Anisa Rahmawati','Budi Santoso','Citra Dewi','Dimas Pratama','Eka Putri',
+    'Fahmi Ardiansyah','Gita Permata','Hendra Kurniawan','Indah Sari','Joko Widodo',
+    'Kartika Sari','Lukman Hakim','Maya Puspita','Nanda Rizky','Okta Wulandari',
+    'Putri Ayu','Qori Firmansyah','Rina Susanti','Sandi Maulana','Tari Lestari'
+  ];
+
+  let siswaData = siswaSample.map((nama, i) => ({
+    no: i+1, nis: `2024${String(i+1).padStart(3,'0')}`, nama,
+    h: Array(6).fill(''), uts:'', uas:''
+  }));
+
+  function getPredikat(n) {
+    if(n >= predikatBounds.a) return ['A','Sangat Baik','#16a34a','rgba(22,163,74,0.12)'];
+    if(n >= predikatBounds.b) return ['B','Baik','#22c55e','rgba(34,197,94,0.1)'];
+    if(n >= predikatBounds.c) return ['C','Cukup','#ea580c','rgba(234,88,12,0.1)'];
+    return ['D','Kurang','#ef4444','rgba(239,68,68,0.1)'];
+  }
+
+  function hitung(s) {
+    const hVals = s.h.slice(0,harianCount).map(v=>parseFloat(v)).filter(v=>!isNaN(v));
+    const rh = hVals.length>0 ? hVals.reduce((a,b)=>a+b,0)/hVals.length : null;
+    const uts = parseFloat(s.uts), uas = parseFloat(s.uas);
+    if(rh===null||isNaN(uts)||isNaN(uas)) return null;
+    return Math.round((rh*(appliedBobot.h/100)+uts*(appliedBobot.uts/100)+uas*(appliedBobot.uas/100))*10)/10;
+  }
+
+  /* ── Table header rebuild ── */
+  function rebuildNilaiTable(){
+    const thead = document.querySelector('#nilai-table thead tr');
+    // Fixed cols
+    const fixedStart = '<th style="width:40px">#</th><th>NIS</th><th style="min-width:150px">Nama Siswa</th>';
+    // Harian cols
+    const hCols = Array.from({length:harianCount},(_,i)=>`<th style="text-align:center">H${i+1}</th>`).join('');
+    const fixedEnd = `
+      <th style="text-align:center;background:rgba(22,163,74,0.06)">R.Harian<br/><span style="font-size:9px;font-weight:400">(${appliedBobot.h}%)</span></th>
+      <th style="text-align:center">UTS<br/><span style="font-size:9px;font-weight:400">(${appliedBobot.uts}%)</span></th>
+      <th style="text-align:center">UAS<br/><span style="font-size:9px;font-weight:400">(${appliedBobot.uas}%)</span></th>
+      <th style="text-align:center;background:rgba(22,163,74,0.1)">Nilai Akhir</th>
+      <th style="text-align:center">Predikat</th>
+      <th style="text-align:center">Ket</th>`;
+    thead.innerHTML = fixedStart + hCols + fixedEnd;
+  }
+
+  /* ── Table body render ── */
+  function renderNilaiTable() {
+    const tbody = document.getElementById('nilai-tbody');
+    tbody.innerHTML = siswaData.map((s, i) => {
+      const hVals = s.h.slice(0,harianCount).map(v=>parseFloat(v)).filter(v=>!isNaN(v));
+      const rh = hVals.length>0 ? (hVals.reduce((a,b)=>a+b,0)/hVals.length).toFixed(1) : '–';
+      const akhir = hitung(s);
+      const [pred,,pc,pbg] = akhir!==null ? getPredikat(akhir) : ['–','–','var(--text-muted)','transparent'];
+      const kkm = 70;
+      const ket = akhir!==null ? (akhir>=kkm ? '<span class="badge badge-green">Tuntas</span>' : '<span class="badge badge-red" style="background:rgba(239,68,68,0.1);color:#ef4444">Remedial</span>') : '–';
+      const akhirDisplay = akhir!==null ? `<span style="color:${akhir>=kkm?'var(--green)':'#ef4444'}">${akhir}</span>` : '–';
+
+      const hInputs = Array.from({length:harianCount},(_,j)=>`
+        <td style="text-align:center">
+          <input type="number" min="0" max="100" value="${s.h[j]||''}"
+            onchange="updateNilai(${i},${j},this.value)"
+            class="nilai-input"/>
+        </td>`).join('');
+
+      return `<tr>
+        <td class="text-xs" style="color:var(--text-subtle)">${s.no}</td>
+        <td class="text-xs font-mono" style="color:var(--text-muted)">${s.nis}</td>
+        <td class="font-medium">${s.nama}</td>
+        ${hInputs}
+        <td style="text-align:center;background:rgba(22,163,74,0.04)"><span class="font-bold text-sm" style="color:var(--green)">${rh}</span></td>
+        <td style="text-align:center"><input type="number" min="0" max="100" value="${s.uts}" onchange="updateUTSUAS(${i},'uts',this.value)" class="nilai-input"/></td>
+        <td style="text-align:center"><input type="number" min="0" max="100" value="${s.uas}" onchange="updateUTSUAS(${i},'uas',this.value)" class="nilai-input"/></td>
+        <td style="text-align:center;background:rgba(22,163,74,0.04)"><span class="nilai-final">${akhirDisplay}</span></td>
+        <td style="text-align:center"><span class="badge" style="background:${pbg};color:${pc}">${pred}</span></td>
+        <td style="text-align:center">${ket}</td>
+      </tr>`;
+    }).join('');
+    updateStats();
+  }
+
+  function updateNilai(rowIdx, hIdx, val){
+    const v = parseFloat(val);
+    if(!isNaN(v)&&(v<0||v>100)){showToast('Nilai harus antara 0–100','error');return;}
+    siswaData[rowIdx].h[hIdx] = val;
+    renderNilaiTable();
+  }
+  function updateUTSUAS(rowIdx, key, val){
+    const v = parseFloat(val);
+    if(!isNaN(v)&&(v<0||v>100)){showToast('Nilai harus antara 0–100','error');return;}
+    siswaData[rowIdx][key] = val;
+    renderNilaiTable();
+  }
+
+  function updateStats(){
+    const finals = siswaData.map(s=>hitung(s)).filter(v=>v!==null);
+    if(!finals.length)return;
+    const avg=(finals.reduce((a,b)=>a+b,0)/finals.length).toFixed(1);
+    document.getElementById('stat-avg').textContent=avg;
+    document.getElementById('stat-max').textContent=Math.max(...finals);
+    document.getElementById('stat-min').textContent=Math.min(...finals);
+    document.getElementById('stat-remedial').textContent=finals.filter(v=>v<70).length;
+  }
+
+  function isiOtomatis(){
+    siswaData = siswaData.map(s=>({
+      ...s,
+      h: Array.from({length:6},()=>String(Math.floor(60+Math.random()*40))),
+      uts: String(Math.floor(55+Math.random()*45)),
+      uas: String(Math.floor(55+Math.random()*45))
+    }));
+    renderNilaiTable();
+    showToast('Demo nilai telah diisi otomatis','success');
+  }
+
+  // aliases kept for compat
+  function filterKelas(){}
+  function filterMapel(){}
+
+  /* ── Init ── */
+  updateSliderTrack();
+  rebuildNilaiTable();
+  renderNilaiTable();
+</script>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  MODAL IMPORT NILAI EXCEL  (4-Step)                    -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="iv-modal" class="modal-overlay" onclick="if(event.target===this)closeImportNilai()">
+  <div class="modal imp-modal p-0 overflow-hidden" style="max-height:92vh;display:flex;flex-direction:column;">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style="border-color:var(--card-border)">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(234,88,12,0.1)">
+          <svg class="w-5 h-5" style="color:var(--orange)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-base">Import Nilai dari Excel</h2>
+          <p class="text-xs" style="color:var(--text-muted)">Upload file Excel untuk mengisi nilai H1–H<span id="iv-hcount-label">4</span>, UTS, dan UAS secara massal</p>
+        </div>
+      </div>
+      <button onclick="closeImportNilai()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 text-red-400 text-lg transition-colors">✕</button>
+    </div>
+
+    <!-- Stepper -->
+    <div class="px-6 pt-4 flex-shrink-0">
+      <div class="iv-stepper">
+        <div class="iv-step" id="iv-s1"><div class="iv-step-circle" id="iv-sc1">1</div><div class="iv-step-label">Upload File</div></div>
+        <div class="iv-step-line" id="iv-sl1"></div>
+        <div class="iv-step" id="iv-s2"><div class="iv-step-circle" id="iv-sc2">2</div><div class="iv-step-label">Pemetaan Kolom</div></div>
+        <div class="iv-step-line" id="iv-sl2"></div>
+        <div class="iv-step" id="iv-s3"><div class="iv-step-circle" id="iv-sc3">3</div><div class="iv-step-label">Preview & Validasi</div></div>
+        <div class="iv-step-line" id="iv-sl3"></div>
+        <div class="iv-step" id="iv-s4"><div class="iv-step-circle" id="iv-sc4">4</div><div class="iv-step-label">Import</div></div>
+      </div>
+    </div>
+
+    <!-- Scrollable body -->
+    <div class="overflow-y-auto flex-1 px-6 pb-5 space-y-4">
+
+      <!-- ── STEP 1: Upload ── -->
+      <div id="iv-panel-1">
+        <!-- Context info -->
+        <div class="p-3 rounded-xl mb-4 flex flex-wrap gap-3" style="background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.2)">
+          <span class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025 · Semester Ganjil</span>
+          <span class="text-xs" style="color:var(--text-muted)">|</span>
+          <span class="text-xs font-semibold" style="color:var(--green)">🏫 Kelas 7A</span>
+          <span class="text-xs" style="color:var(--text-muted)">|</span>
+          <span class="text-xs font-semibold" style="color:var(--green)">📐 Matematika</span>
+          <span class="text-xs" style="color:var(--text-muted)">|</span>
+          <span class="text-xs font-semibold" style="color:var(--green)">👩‍🏫 Bu Sri Wahyuni</span>
+        </div>
+
+        <!-- Drop zone -->
+        <div class="iv-drop" id="iv-drop"
+          ondragover="ivDrag(event,true)" ondragleave="ivDrag(event,false)" ondrop="ivDrop(event)"
+          onclick="document.getElementById('iv-file').click()">
+          <input type="file" id="iv-file" accept=".xlsx,.xls,.csv" onchange="ivFileSelect(event)"/>
+          <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-4xl mx-auto mb-3" style="background:rgba(234,88,12,0.08)">📊</div>
+          <p class="font-bold text-sm mb-1">Drag & drop file Excel nilai di sini</p>
+          <p class="text-xs" style="color:var(--text-muted)">Format: <strong>.xlsx</strong>, <strong>.xls</strong>, <strong>.csv</strong> · Maks <strong>10 MB</strong></p>
+        </div>
+
+        <!-- File selected -->
+        <div id="iv-file-card" class="hidden mt-4 p-4 rounded-xl flex items-center gap-3" style="background:rgba(22,163,74,0.06);border:1.5px solid rgba(22,163,74,0.25)">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style="background:rgba(22,163,74,0.12)">📊</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-sm truncate" id="iv-fname">–</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)" id="iv-fmeta">–</p>
+          </div>
+          <button onclick="ivClearFile()" class="p-1.5 rounded-lg text-red-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Template guide -->
+        <div class="mt-4 p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+          <div class="flex items-center justify-between mb-3">
+            <p class="font-bold text-xs" style="color:var(--text-muted)">📋 FORMAT KOLOM YANG DIBUTUHKAN</p>
+            <button onclick="downloadTemplatNilai()" class="btn btn-sm btn-ghost text-xs">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Download Template
+            </button>
+          </div>
+          <div class="overflow-x-auto rounded-lg" style="border:1px solid var(--border)">
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+              <thead style="background:rgba(22,163,74,0.08)">
+                <tr>
+                  <th style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);color:var(--text-subtle);font-size:10px;text-transform:uppercase">Kolom</th>
+                  <th style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);color:var(--text-subtle);font-size:10px;text-transform:uppercase">Contoh Nilai</th>
+                  <th style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);color:var(--text-subtle);font-size:10px;text-transform:uppercase">Keterangan</th>
+                  <th style="padding:6px 10px;text-align:center;border-bottom:1px solid var(--border);color:var(--text-subtle);font-size:10px;text-transform:uppercase">Status</th>
+                </tr>
+              </thead>
+              <tbody id="iv-col-guide">
+                <!-- Generated by JS based on harianCount -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Import options -->
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+            <p class="font-bold text-xs mb-3" style="color:var(--text-muted)">⚙️ MODE IMPORT</p>
+            <div class="space-y-2">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="radio" name="iv-mode" value="overwrite" checked class="mt-0.5" style="accent-color:var(--green)"/>
+                <div class="text-xs"><p class="font-bold">Timpa semua nilai</p><p style="color:var(--text-muted)">Nilai lama diganti seluruhnya dengan data dari file</p></div>
+              </label>
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="radio" name="iv-mode" value="fill-empty" class="mt-0.5" style="accent-color:var(--green)"/>
+                <div class="text-xs"><p class="font-bold">Isi yang kosong saja</p><p style="color:var(--text-muted)">Hanya mengisi sel nilai yang masih kosong</p></div>
+              </label>
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="radio" name="iv-mode" value="merge" class="mt-0.5" style="accent-color:var(--green)"/>
+                <div class="text-xs"><p class="font-bold">Gabungkan (merge)</p><p style="color:var(--text-muted)">Nilai dari file diambil jika lebih tinggi dari yang ada</p></div>
+              </label>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+            <p class="font-bold text-xs mb-3" style="color:var(--text-muted)">🔍 PENCOCOKAN SISWA</p>
+            <div class="space-y-2">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="radio" name="iv-match" value="nis" checked class="mt-0.5" style="accent-color:var(--green)"/>
+                <div class="text-xs"><p class="font-bold">Berdasarkan NIS</p><p style="color:var(--text-muted)">Cocokkan siswa menggunakan Nomor Induk Siswa</p></div>
+              </label>
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="radio" name="iv-match" value="nama" class="mt-0.5" style="accent-color:var(--green)"/>
+                <div class="text-xs"><p class="font-bold">Berdasarkan Nama</p><p style="color:var(--text-muted)">Cocokkan berdasarkan nama lengkap siswa</p></div>
+              </label>
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="radio" name="iv-match" value="urutan" class="mt-0.5" style="accent-color:var(--green)"/>
+                <div class="text-xs"><p class="font-bold">Berdasarkan Urutan Baris</p><p style="color:var(--text-muted)">Baris ke-N di file dipasangkan dengan siswa ke-N</p></div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 2: Pemetaan Kolom ── -->
+      <div id="iv-panel-2" class="hidden">
+        <p class="text-xs mb-3" style="color:var(--text-muted)">Tentukan kolom mana di file Excel yang berisi nilai untuk setiap komponen. Sistem mendeteksi kolom secara otomatis—koreksi jika diperlukan.</p>
+
+        <!-- Auto-detect info -->
+        <div class="p-3 rounded-xl mb-4 flex items-center gap-3" style="background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.2)">
+          <span class="text-xl">🤖</span>
+          <div>
+            <p class="text-sm font-bold" style="color:var(--green)">Deteksi otomatis berhasil</p>
+            <p class="text-xs" style="color:var(--text-muted)">Kolom terdeteksi dari header file. Periksa dan sesuaikan jika ada yang salah.</p>
+          </div>
+        </div>
+
+        <!-- Mapping grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="iv-mapping-grid">
+          <!-- Generated by JS -->
+        </div>
+
+        <!-- File columns preview -->
+        <div class="mt-4 p-4 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+          <p class="font-bold text-xs mb-2" style="color:var(--text-muted)">📄 KOLOM TERDETEKSI DI FILE</p>
+          <div class="flex flex-wrap gap-2" id="iv-detected-cols">
+            <!-- Generated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 3: Preview & Validasi ── -->
+      <div id="iv-panel-3" class="hidden">
+        <!-- Summary -->
+        <div class="grid grid-cols-4 gap-3 mb-4">
+          <div class="p-3 rounded-xl text-center" style="background:rgba(22,163,74,0.07);border:1px solid rgba(22,163,74,0.2)">
+            <p class="text-xl font-extrabold" style="color:var(--green)" id="iv-sum-total">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">Total Baris</p>
+          </div>
+          <div class="p-3 rounded-xl text-center" style="background:rgba(22,163,74,0.07);border:1px solid rgba(22,163,74,0.2)">
+            <p class="text-xl font-extrabold" style="color:var(--green)" id="iv-sum-ok">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">✓ Cocok</p>
+          </div>
+          <div class="p-3 rounded-xl text-center" style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2)">
+            <p class="text-xl font-extrabold" style="color:#d97706" id="iv-sum-warn">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">⚠ Peringatan</p>
+          </div>
+          <div class="p-3 rounded-xl text-center" style="background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.2)">
+            <p class="text-xl font-extrabold" style="color:#ef4444" id="iv-sum-err">0</p>
+            <p class="text-xs mt-0.5" style="color:var(--text-muted)">✗ Tidak cocok</p>
+          </div>
+        </div>
+
+        <!-- Tab filter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex gap-1 p-1 rounded-lg" style="background:var(--input-bg);border:1px solid var(--input-border)">
+            <button class="iv-tab active" onclick="ivFilter('all',this)">Semua</button>
+            <button class="iv-tab" onclick="ivFilter('ok',this)">✓ Cocok</button>
+            <button class="iv-tab" onclick="ivFilter('warn',this)">⚠ Peringatan</button>
+            <button class="iv-tab" onclick="ivFilter('err',this)">✗ Error</button>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs cursor-pointer" style="color:var(--text-muted)">
+            <input type="checkbox" id="iv-skip-err" checked style="accent-color:var(--green)"/>
+            Lewati baris yang tidak cocok
+          </label>
+        </div>
+
+        <!-- Preview table -->
+        <div style="border:1.5px solid var(--card-border);border-radius:12px;overflow:hidden;max-height:300px;overflow-y:auto">
+          <table class="iv-ptable">
+            <thead>
+              <tr>
+                <th>#</th><th>NIS</th><th>Nama Siswa</th>
+                <th id="iv-th-h1">H1</th><th id="iv-th-h2">H2</th>
+                <th id="iv-th-h3">H3</th><th id="iv-th-h4">H4</th>
+                <th>UTS</th><th>UAS</th>
+                <th>Nilai Akhir</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="iv-preview-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap gap-4 mt-3">
+          <div class="flex items-center gap-1.5 text-xs"><span class="w-3 h-3 rounded flex-shrink-0" style="background:rgba(22,163,74,0.2)"></span><span style="color:var(--text-muted)">Cocok & valid</span></div>
+          <div class="flex items-center gap-1.5 text-xs"><span class="w-3 h-3 rounded flex-shrink-0" style="background:rgba(245,158,11,0.2)"></span><span style="color:var(--text-muted)">Nilai di luar batas (0–100) atau siswa tidak ditemukan</span></div>
+          <div class="flex items-center gap-1.5 text-xs"><span class="w-3 h-3 rounded flex-shrink-0" style="background:rgba(239,68,68,0.2)"></span><span style="color:var(--text-muted)">NIS tidak ada di daftar kelas ini</span></div>
+        </div>
+      </div>
+
+      <!-- ── STEP 4: Proses & Selesai ── -->
+      <div id="iv-panel-4" class="hidden text-center py-4">
+        <!-- Processing -->
+        <div id="iv-processing">
+          <div class="w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 iv-spin" style="background:rgba(22,163,74,0.1)">⚙️</div>
+          <p class="font-extrabold text-lg mb-1">Memproses Import Nilai…</p>
+          <p class="text-sm mb-5" style="color:var(--text-muted)" id="iv-proc-lbl">Memulai proses import…</p>
+          <div class="max-w-sm mx-auto">
+            <div class="flex justify-between text-xs mb-1.5" style="color:var(--text-muted)">
+              <span id="iv-prog-step">Persiapan</span>
+              <span id="iv-prog-pct" class="font-bold" style="color:var(--green)">0%</span>
+            </div>
+            <div class="h-3 rounded-full overflow-hidden" style="background:var(--border)">
+              <div id="iv-prog-bar" class="h-3 rounded-full transition-all duration-500" style="background:linear-gradient(90deg,var(--green),var(--green-light));width:0%"></div>
+            </div>
+            <div class="h-6 rounded-lg mt-2 iv-shimmer"></div>
+            <!-- Live step log -->
+            <div id="iv-live-log" class="text-left mt-4 space-y-1 text-xs" style="color:var(--text-muted)"></div>
+          </div>
+        </div>
+
+        <!-- Done -->
+        <div id="iv-done" class="hidden">
+          <div class="w-20 h-20 rounded-full flex items-center justify-center text-4xl mx-auto mb-4" style="background:rgba(22,163,74,0.1)">✅</div>
+          <p class="font-extrabold text-xl" style="color:var(--green)">Import Nilai Selesai!</p>
+          <p class="text-sm mt-1 mb-5" style="color:var(--text-muted)">Nilai berhasil diimport dan dihitung otomatis</p>
+
+          <!-- Result grid -->
+          <div class="grid grid-cols-3 gap-3 max-w-sm mx-auto mb-5">
+            <div class="p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.2)">
+              <p class="text-2xl font-extrabold" style="color:var(--green)" id="iv-res-updated">0</p>
+              <p class="text-xs" style="color:var(--text-muted)">Siswa diperbarui</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2)">
+              <p class="text-2xl font-extrabold" style="color:#3b82f6" id="iv-res-cells">0</p>
+              <p class="text-xs" style="color:var(--text-muted)">Sel nilai diisi</p>
+            </div>
+            <div class="p-3 rounded-xl" style="background:rgba(107,114,128,0.08);border:1px solid rgba(107,114,128,0.15)">
+              <p class="text-2xl font-extrabold" style="color:#6b7280" id="iv-res-skip">0</p>
+              <p class="text-xs" style="color:var(--text-muted)">Dilewati</p>
+            </div>
+          </div>
+
+          <!-- Stats after import -->
+          <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto mb-4">
+            <div class="p-3 rounded-xl text-left" style="background:var(--input-bg);border:1px solid var(--input-border)">
+              <p class="text-xs" style="color:var(--text-muted)">Rata-rata kelas</p>
+              <p class="font-extrabold text-xl mt-0.5" style="color:var(--green)" id="iv-res-avg">–</p>
+            </div>
+            <div class="p-3 rounded-xl text-left" style="background:var(--input-bg);border:1px solid var(--input-border)">
+              <p class="text-xs" style="color:var(--text-muted)">Siswa remedial</p>
+              <p class="font-extrabold text-xl mt-0.5" style="color:var(--orange)" id="iv-res-remedial">–</p>
+            </div>
+          </div>
+
+          <!-- Log accordion -->
+          <div class="text-left rounded-xl overflow-hidden" style="border:1.5px solid var(--card-border)">
+            <button onclick="ivToggleLog()" class="w-full flex items-center justify-between p-3 text-sm font-semibold" style="background:var(--input-bg)">
+              <span>📄 Lihat Log Detail Import</span>
+              <svg id="iv-log-chev" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="iv-log" class="hidden p-3 font-mono text-xs space-y-1 max-h-40 overflow-y-auto" style="background:var(--bg)"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /scrollable body -->
+
+    <!-- Footer -->
+    <div class="flex items-center justify-between px-6 py-4 border-t flex-shrink-0" style="border-color:var(--card-border);background:var(--card)">
+      <button id="iv-btn-back" class="btn btn-ghost hidden" onclick="ivPrev()">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        Kembali
+      </button>
+      <div class="flex-1"></div>
+      <div class="flex gap-3">
+        <button id="iv-btn-cancel" class="btn btn-ghost" onclick="closeImportNilai()">Batal</button>
+        <button id="iv-btn-next" class="btn btn-orange" onclick="ivNext()" disabled>
+          Lanjut
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button id="iv-btn-done" class="btn btn-primary hidden" onclick="closeImportNilai();renderNilaiTable()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Selesai & Lihat Nilai
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ───────────────────────────────────────────
+     IMPORT NILAI STATE & LOGIC
+  ─────────────────────────────────────────── */
+  let ivStep = 1;
+  let ivFile = null;
+  let ivRows = [];          // parsed+validated rows
+  let ivFilter_ = 'all';
+
+  // Simulated file column headers
+  const IV_FILE_COLS = ['no','nis','nama_siswa','h1','h2','h3','h4','h5','nilai_uts','nilai_uas','keterangan'];
+
+  // Column mapping: key → detected file col
+  let ivMapping = {};
+
+  /* ── Open / Close ── */
+  function openImportNilai() {
+    ivStep = 1; ivFile = null; ivRows = []; ivFilter_ = 'all';
+    ivClearFile();
+    document.getElementById('iv-processing').classList.remove('hidden');
+    document.getElementById('iv-done').classList.add('hidden');
+    document.getElementById('iv-btn-done').classList.add('hidden');
+    ivSetStep(1);
+    ivUpdateNext();
+    buildColGuide();
+    buildMappingGrid();
+    updateIvHarianHeaders();
+    document.getElementById('iv-hcount-label').textContent = harianCount;
+    document.getElementById('iv-modal').classList.add('open');
+  }
+  function closeImportNilai() {
+    document.getElementById('iv-modal').classList.remove('open');
+  }
+
+  /* ── Build column guide table ── */
+  function buildColGuide() {
+    const cols = [
+      {col:'nis', ex:'2024001', ket:'Nomor Induk Siswa', req:true},
+      {col:'nama_siswa', ex:'Anisa Rahmawati', ket:'Nama lengkap (opsional jika NIS digunakan)', req:false},
+      ...Array.from({length:harianCount},(_,i)=>({col:`h${i+1}`, ex:`${75+i}`, ket:`Nilai Harian ${i+1} (0–100)`, req:false})),
+      {col:'nilai_uts', ex:'80', ket:'Nilai Ujian Tengah Semester (0–100)', req:true},
+      {col:'nilai_uas', ex:'85', ket:'Nilai Ujian Akhir Semester (0–100)', req:true},
+    ];
+    document.getElementById('iv-col-guide').innerHTML = cols.map(c=>`
+      <tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:6px 10px;font-weight:700;font-family:monospace;color:var(--green)">${c.col}</td>
+        <td style="padding:6px 10px;font-family:monospace;color:var(--text-muted)">${c.ex}</td>
+        <td style="padding:6px 10px;color:var(--text-muted);font-size:11px">${c.ket}</td>
+        <td style="padding:6px 10px;text-align:center"><span class="ivb ${c.req?'ok':'warn'}">${c.req?'★ Wajib':'○ Opsional'}</span></td>
+      </tr>`).join('');
+  }
+
+  /* ── Build mapping grid ── */
+  function buildMappingGrid() {
+    const targets = [
+      {key:'nis',  label:'NIS Siswa',   icon:'🔑', auto:'nis'},
+      {key:'nama', label:'Nama Siswa',  icon:'👤', auto:'nama_siswa'},
+      ...Array.from({length:harianCount},(_,i)=>({key:`h${i+1}`,label:`Nilai Harian ${i+1}`,icon:'📝',auto:`h${i+1}`})),
+      {key:'uts',  label:'Nilai UTS',   icon:'📋', auto:'nilai_uts'},
+      {key:'uas',  label:'Nilai UAS',   icon:'📑', auto:'nilai_uas'},
+    ];
+    // Auto-detect mapping
+    targets.forEach(t => { ivMapping[t.key] = t.auto; });
+
+    document.getElementById('iv-mapping-grid').innerHTML = targets.map(t=>`
+      <div class="p-3 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border)">
+        <div class="flex items-center gap-2 mb-2">
+          <span>${t.icon}</span>
+          <span class="text-xs font-bold">${t.label}</span>
+          <span class="ivb ok ml-auto" style="font-size:9px">Auto</span>
+        </div>
+        <select class="input text-xs h-7" onchange="ivMapping['${t.key}']=this.value">
+          ${IV_FILE_COLS.map(c=>`<option value="${c}" ${c===t.auto?'selected':''}>${c}</option>`).join('')}
+          <option value="">– Tidak digunakan –</option>
+        </select>
+      </div>`).join('');
+
+    document.getElementById('iv-detected-cols').innerHTML = IV_FILE_COLS.map(c=>`
+      <span class="match-chip" style="background:rgba(22,163,74,0.1);color:var(--green);border:1px solid rgba(22,163,74,0.2)">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        ${c}
+      </span>`).join('');
+  }
+
+  /* ── Update harian col headers in preview ── */
+  function updateIvHarianHeaders() {
+    for(let i=1;i<=4;i++){
+      const th = document.getElementById('iv-th-h'+i);
+      if(th) { th.textContent = i<=harianCount ? `H${i}` : '–'; th.style.opacity = i<=harianCount?'1':'0.3'; }
+    }
+  }
+
+  /* ── File handlers ── */
+  function ivDrag(e,on){e.preventDefault();document.getElementById('iv-drop').classList.toggle('over',on);}
+  function ivDrop(e){e.preventDefault();document.getElementById('iv-drop').classList.remove('over');const f=e.dataTransfer.files[0];if(f)ivHandleFile(f);}
+  function ivFileSelect(e){const f=e.target.files[0];if(f)ivHandleFile(f);}
+  function ivHandleFile(f){
+    const ext=f.name.split('.').pop().toLowerCase();
+    if(!['xlsx','xls','csv'].includes(ext)){showToast('Format tidak didukung. Gunakan .xlsx, .xls, atau .csv','error');return;}
+    if(f.size>10*1024*1024){showToast('Ukuran file melebihi 10 MB','error');return;}
+    ivFile=f;
+    document.getElementById('iv-fname').textContent=f.name;
+    document.getElementById('iv-fmeta').textContent=`${(f.size/1024).toFixed(1)} KB · ${ext.toUpperCase()} · Diupload ${new Date().toLocaleTimeString('id-ID')}`;
+    document.getElementById('iv-file-card').classList.remove('hidden');
+    ivUpdateNext();
+  }
+  function ivClearFile(){
+    ivFile=null;
+    const fi=document.getElementById('iv-file');if(fi)fi.value='';
+    document.getElementById('iv-file-card').classList.add('hidden');
+    ivUpdateNext();
+  }
+
+  /* ── Stepper ── */
+  function ivSetStep(n){
+    ivStep=n;
+    [1,2,3,4].forEach(i=>{
+      const el=document.getElementById('iv-s'+i),sc=document.getElementById('iv-sc'+i);
+      el.classList.remove('active','done');
+      if(i<n){el.classList.add('done');sc.innerHTML='<svg style="width:13px;height:13px" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>';}
+      else if(i===n){el.classList.add('active');sc.textContent=i;}
+      else sc.textContent=i;
+      if(i<4)document.getElementById('iv-sl'+i).classList.toggle('done',i<n);
+    });
+    [1,2,3,4].forEach(i=>document.getElementById('iv-panel-'+i).classList.toggle('hidden',i!==n));
+    document.getElementById('iv-btn-back').classList.toggle('hidden',n<=1||n===4);
+    document.getElementById('iv-btn-next').classList.toggle('hidden',n===4);
+    document.getElementById('iv-btn-cancel').classList.toggle('hidden',n===4);
+  }
+
+  function ivUpdateNext(){
+    const btn=document.getElementById('iv-btn-next');
+    btn.disabled = ivStep===1?!ivFile:false;
+  }
+
+  /* ── Parse & validate simulated data ── */
+  function ivParseRows(){
+    const matchBy=document.querySelector('input[name="iv-match"]:checked').value;
+    const existingNIS=new Set(siswaData.map(s=>s.nis));
+
+    // Simulate rows from the uploaded file
+    const raw=[
+      {nis:'2024001',nama:'Anisa Rahmawati', h:[85,82,88,90,0,0],uts:80,uas:88},
+      {nis:'2024002',nama:'Budi Santoso',    h:[72,75,70,78,0,0],uts:74,uas:76},
+      {nis:'2024003',nama:'Citra Dewi',      h:[90,88,92,85,0,0],uts:87,uas:91},
+      {nis:'2024004',nama:'Dimas Pratama',   h:[65,68,70,72,0,0],uts:66,uas:69},
+      {nis:'2024005',nama:'Eka Putri',       h:[78,80,82,79,0,0],uts:81,uas:84},
+      {nis:'2024006',nama:'Fahmi Ardiansyah',h:[55,60,58,62,0,0],uts:57,uas:61},
+      {nis:'2024007',nama:'Gita Permata',    h:[88,85,90,87,0,0],uts:89,uas:92},
+      {nis:'2024008',nama:'Hendra Kurniawan',h:[74,77,75,80,0,0],uts:76,uas:78},
+      {nis:'2024009',nama:'Indah Sari',      h:[82,84,86,83,0,0],uts:85,uas:88},
+      {nis:'2024010',nama:'Joko Widodo',     h:[61,64,60,66,0,0],uts:62,uas:65},
+      {nis:'2024011',nama:'Kartika Sari',    h:[79,81,83,80,0,0],uts:82,uas:85},
+      {nis:'2024012',nama:'Lukman Hakim',    h:[70,72,68,75,0,0],uts:71,uas:73},
+      {nis:'2024013',nama:'Maya Puspita',    h:[86,88,85,90,0,0],uts:87,uas:89},
+      {nis:'2024014',nama:'Nanda Rizky',     h:[77,75,79,78,0,0],uts:76,uas:80},
+      {nis:'2024015',nama:'Okta Wulandari',  h:[83,85,82,87,0,0],uts:84,uas:86},
+      {nis:'2024016',nama:'Putri Ayu',       h:[91,89,93,90,0,0],uts:90,uas:92},
+      {nis:'2024017',nama:'Qori Firmansyah', h:[68,70,66,72,0,0],uts:69,uas:71},
+      {nis:'2024018',nama:'Rina Susanti',    h:[76,78,80,77,0,0],uts:79,uas:81},
+      {nis:'2024019',nama:'Sandi Maulana',   h:[105,70,68,72,0,0],uts:69,uas:70}, // error: h1>100
+      {nis:'2024099',nama:'Tidak Ada',       h:[80,80,80,80,0,0],uts:80,uas:80},  // error: NIS tidak ada
+    ];
+
+    ivRows=raw.map((r,i)=>{
+      const errors=[],warnings=[];
+      const matched=existingNIS.has(r.nis);
+      if(!matched) errors.push(`NIS ${r.nis} tidak ditemukan di kelas ini`);
+      const hActive=r.h.slice(0,harianCount);
+      hActive.forEach((v,j)=>{ if(v<0||v>100) errors.push(`H${j+1}=${v} di luar 0–100`); });
+      if(r.uts<0||r.uts>100) errors.push(`UTS=${r.uts} di luar 0–100`);
+      if(r.uas<0||r.uas>100) errors.push(`UAS=${r.uas} di luar 0–100`);
+      if(!matched&&matchBy==='nis') {}
+      else if(hActive.some(v=>v===0)) warnings.push('Beberapa nilai harian bernilai 0');
+      const rh=hActive.reduce((a,b)=>a+b,0)/harianCount;
+      const akhir=Math.round((rh*(appliedBobot.h/100)+r.uts*(appliedBobot.uts/100)+r.uas*(appliedBobot.uas/100))*10)/10;
+      const state=errors.length?'err':warnings.length?'warn':'ok';
+      return {...r,_row:i+2,_errors:errors,_warnings:warnings,_state:state,_rh:rh.toFixed(1),_akhir:isNaN(akhir)?'–':akhir,_matched:matched};
+    });
+  }
+
+  /* ── Render preview table ── */
+  function ivRenderPreview(){
+    const rows=ivFilter_==='all'?ivRows:ivRows.filter(r=>r._state===ivFilter_);
+    const ok=ivRows.filter(r=>r._state==='ok').length;
+    const warn=ivRows.filter(r=>r._state==='warn').length;
+    const err=ivRows.filter(r=>r._state==='err').length;
+    document.getElementById('iv-sum-total').textContent=ivRows.length;
+    document.getElementById('iv-sum-ok').textContent=ok;
+    document.getElementById('iv-sum-warn').textContent=warn;
+    document.getElementById('iv-sum-err').textContent=err;
+
+    const getColor=n=>{if(isNaN(n))return'var(--text-muted)';if(n>=appliedBobot.a||n>=86)return'var(--green)';if(n>=70)return'#22c55e';if(n>=56)return'var(--orange)';return'#ef4444';};
+    const renderCell=(v,err)=>{
+      const isErr=err||(v>100);
+      const col=isErr?'#ef4444':v===0?'var(--text-subtle)':'var(--text)';
+      return `<td style="text-align:center;color:${col};font-weight:600">${isErr?`<span title="Di luar batas">⚠${v}</span>`:v}</td>`;
+    };
+
+    document.getElementById('iv-preview-tbody').innerHTML=rows.map(r=>{
+      const cls=`r-${r._state}`;
+      const badge=r._state==='ok'?'<span class="ivb ok">✓ Cocok</span>':r._state==='warn'?`<span class="ivb warn">⚠</span>`:`<span class="ivb err">✗ Error</span>`;
+      const hCells=r.h.slice(0,harianCount).map((v,j)=>renderCell(v,r._errors.some(e=>e.includes(`H${j+1}`)))).join('')+
+        (harianCount<4?Array(4-harianCount).fill('<td style="opacity:0.2;text-align:center">–</td>').join(''):'');
+      return `<tr class="${cls}" title="${[...r._errors,...r._warnings].join(' | ')}">
+        <td class="font-mono text-xs" style="color:var(--text-subtle)">${r._row}</td>
+        <td class="font-mono font-bold text-xs">${r.nis}</td>
+        <td class="font-semibold" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.nama}</td>
+        ${hCells}
+        <td style="text-align:center;font-weight:600;color:${getColor(r.uts)}">${r.uts}</td>
+        <td style="text-align:center;font-weight:600;color:${getColor(r.uas)}">${r.uas}</td>
+        <td style="text-align:center;font-weight:800;color:${getColor(r._akhir)}">${r._akhir}</td>
+        <td>${badge}</td>
+      </tr>`;
+    }).join('')||`<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text-muted)">Tidak ada data</td></tr>`;
+  }
+
+  function ivFilter(type,el){
+    ivFilter_=type;
+    document.querySelectorAll('#iv-panel-3 .iv-tab').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    ivRenderPreview();
+  }
+
+  /* ── Run import ── */
+  function ivRunImport(){
+    const skipErr=document.getElementById('iv-skip-err').checked;
+    const mode=document.querySelector('input[name="iv-mode"]:checked').value;
+    const importable=ivRows.filter(r=>skipErr?r._state!=='err':true);
+    const toImport=importable.filter(r=>r._matched);
+    const skipped=ivRows.length-toImport.length;
+
+    const steps=[
+      {pct:10,label:'Memuat data dari file…',icon:'📂'},
+      {pct:25,label:'Mencocokkan NIS siswa…',icon:'🔍'},
+      {pct:42,label:`Memproses ${toImport.length} baris nilai…`,icon:'⚙️'},
+      {pct:58,label:'Mengisi nilai harian H1–H'+harianCount+'…',icon:'📝'},
+      {pct:72,label:'Mengisi nilai UTS…',icon:'📋'},
+      {pct:84,label:'Mengisi nilai UAS…',icon:'📑'},
+      {pct:93,label:'Menghitung nilai akhir…',icon:'🧮'},
+      {pct:100,label:'Import selesai!',icon:'✅'},
+    ];
+
+    const liveLog=document.getElementById('iv-live-log');
+    liveLog.innerHTML='';
+    let si=0;
+    const tick=()=>{
+      if(si>=steps.length){ivFinish(toImport,skipped,mode);return;}
+      const s=steps[si];
+      document.getElementById('iv-prog-bar').style.width=s.pct+'%';
+      document.getElementById('iv-prog-pct').textContent=s.pct+'%';
+      document.getElementById('iv-prog-step').textContent=s.label;
+      document.getElementById('iv-proc-lbl').textContent=s.label;
+      const li=document.createElement('div');
+      li.innerHTML=`<span>${s.icon}</span> ${s.label}`;
+      liveLog.appendChild(li);
+      si++;setTimeout(tick,si<steps.length?420:700);
+    };
+    setTimeout(tick,200);
+  }
+
+  function ivFinish(toImport,skipped,mode){
+    let updatedCount=0,cellCount=0;
+    const log=[];
+
+    toImport.forEach(r=>{
+      const idx=siswaData.findIndex(s=>s.nis===r.nis);
+      if(idx===-1)return;
+      const s=siswaData[idx];
+      let changed=false;
+      r.h.slice(0,harianCount).forEach((v,j)=>{
+        const shouldWrite=mode==='overwrite'||(mode==='fill-empty'&&!s.h[j])||(mode==='merge'&&v>=(parseFloat(s.h[j])||0));
+        if(shouldWrite&&v>=0&&v<=100){s.h[j]=String(v);cellCount++;changed=true;}
+      });
+      const wUts=mode==='overwrite'||(mode==='fill-empty'&&!s.uts)||(mode==='merge'&&r.uts>=(parseFloat(s.uts)||0));
+      if(wUts&&r.uts>=0&&r.uts<=100){s.uts=String(r.uts);cellCount++;changed=true;}
+      const wUas=mode==='overwrite'||(mode==='fill-empty'&&!s.uas)||(mode==='merge'&&r.uas>=(parseFloat(s.uas)||0));
+      if(wUas&&r.uas>=0&&r.uas<=100){s.uas=String(r.uas);cellCount++;changed=true;}
+      if(changed){updatedCount++;log.push({c:'var(--green)',m:`✓ ${r.nama} (${r.nis}) — ${harianCount} harian + UTS + UAS`});}
+    });
+
+    ivRows.filter(r=>!r._matched).forEach(r=>log.push({c:'#ef4444',m:`✗ NIS ${r.nis} tidak ditemukan`}));
+    if(skipped>0)log.push({c:'#9ca3af',m:`⏭ ${skipped} baris dilewati (error / tidak cocok)`});
+
+    document.getElementById('iv-log').innerHTML=log.map(l=>`<div style="color:${l.c}">${l.m}</div>`).join('');
+    document.getElementById('iv-res-updated').textContent=updatedCount;
+    document.getElementById('iv-res-cells').textContent=cellCount;
+    document.getElementById('iv-res-skip').textContent=skipped;
+
+    // Calculate avg & remedial after import
+    renderNilaiTable();
+    const finals=siswaData.map(s=>hitung(s)).filter(v=>v!==null);
+    const avg=finals.length?(finals.reduce((a,b)=>a+b,0)/finals.length).toFixed(1):'–';
+    const rem=finals.filter(v=>v<70).length;
+    document.getElementById('iv-res-avg').textContent=avg;
+    document.getElementById('iv-res-remedial').textContent=rem;
+
+    document.getElementById('iv-processing').classList.add('hidden');
+    document.getElementById('iv-done').classList.remove('hidden');
+    document.getElementById('iv-btn-done').classList.remove('hidden');
+    showToast(`Import selesai: ${updatedCount} siswa, ${cellCount} sel nilai diperbarui`,'success');
+  }
+
+  function ivToggleLog(){
+    const log=document.getElementById('iv-log');
+    const chev=document.getElementById('iv-log-chev');
+    log.classList.toggle('hidden');
+    chev.style.transform=log.classList.contains('hidden')?'':'rotate(180deg)';
+  }
+
+  /* ── Navigation ── */
+  function ivNext(){
+    if(ivStep===1){buildMappingGrid();ivSetStep(2);}
+    else if(ivStep===2){ivParseRows();ivRenderPreview();ivSetStep(3);}
+    else if(ivStep===3){ivSetStep(4);ivRunImport();}
+    ivUpdateNext();
+  }
+  function ivPrev(){
+    if(ivStep===2)ivSetStep(1);
+    else if(ivStep===3)ivSetStep(2);
+    ivUpdateNext();
+  }
+
+  /* ── Template download ── */
+  function downloadTemplatNilai(){
+    const hHeaders=Array.from({length:harianCount},(_,i)=>`h${i+1}`);
+    const headers=['nis','nama_siswa',...hHeaders,'nilai_uts','nilai_uas'];
+    const example=['2024001','Anisa Rahmawati',...Array.from({length:harianCount},(_,i)=>80+i),'78','85'];
+    const note=`# Template Import Nilai – Kelas 7A – Matematika – Bobot: H${appliedBobot.h}% UTS${appliedBobot.uts}% UAS${appliedBobot.uas}%`;
+    const csv=[note,headers.join(','),example.join(',')].join('\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=`template_nilai_7A_Matematika.csv`;a.click();
+    URL.revokeObjectURL(url);
+    showToast('Template CSV berhasil diunduh','success');
+  }
+</script>
+</body>
+</html>

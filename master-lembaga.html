@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Master Lembaga – e-Rapor Modern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+<style>
+  :root{--green:#16a34a;--green-light:#22c55e;--green-dark:#15803d;--orange:#ea580c;--orange-light:#f97316;--sidebar-w:260px;--bg:#f0fdf4;--surface:#ffffff;--border:#dcfce7;--text:#14532d;--text-muted:#4b7a5a;--text-subtle:#86b899;--card:#ffffff;--card-border:#d1fae5;--input-bg:#f7fdf9;--input-border:#bbf7d0;}
+  html.dark{--bg:#080f0a;--surface:#0d1f12;--border:#1a3524;--text:#e2f5e9;--text-muted:#7abd8e;--text-subtle:#3d6b4f;--card:#0f2416;--card-border:#1e4530;--input-bg:#0d1f12;--input-border:#1e4530;}
+  *{font-family:'Plus Jakarta Sans',sans-serif;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);margin:0;}
+  #sidebar{position:fixed;left:0;top:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1.5px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform 0.3s;}
+  #sidebar.collapsed{transform:translateX(calc(-1 * var(--sidebar-w)));}
+  #main{margin-left:var(--sidebar-w);transition:margin-left 0.3s;min-height:100vh;}
+  #main.expanded{margin-left:0;}
+  .nav-link{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all 0.15s;margin:1px 8px;text-decoration:none;}
+  .nav-link:hover{background:rgba(22,163,74,0.08);color:var(--green);}
+  .nav-link.active{background:linear-gradient(135deg,rgba(22,163,74,0.15),rgba(22,163,74,0.08));color:var(--green);font-weight:600;}
+  .nav-icon{width:18px;height:18px;flex-shrink:0;}
+  .nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-subtle);padding:12px 24px 4px;}
+  #topbar{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 24px;height:64px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+  .card{background:var(--card);border:1.5px solid var(--card-border);border-radius:16px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;border:none;}
+  .btn-sm{padding:5px 12px;font-size:12px;border-radius:8px;}
+  .btn-primary{background:linear-gradient(135deg,var(--green),var(--green-dark));color:white;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(22,163,74,0.35);}
+  .btn-ghost{background:transparent;color:var(--text-muted);border:1.5px solid var(--border);}
+  .btn-ghost:hover{background:rgba(22,163,74,0.06);color:var(--green);}
+  .btn-orange{background:linear-gradient(135deg,var(--orange-light),var(--orange));color:white;}
+  .btn-orange:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(234,88,12,0.35);}
+  .input{background:var(--input-bg);border:1.5px solid var(--input-border);border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--text);width:100%;transition:border-color 0.2s,box-shadow 0.2s;}
+  .input:focus{border-color:var(--green-light);outline:none;box-shadow:0 0 0 3px rgba(34,197,94,0.1);}
+  .input.error{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.1);}
+  select.input{cursor:pointer;}
+  textarea.input{resize:vertical;min-height:80px;}
+  .label{display:block;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;}
+  .label .req{color:#ef4444;margin-left:2px;}
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;}
+  .badge-green{background:rgba(22,163,74,0.12);color:var(--green);}
+  .badge-orange{background:rgba(234,88,12,0.1);color:var(--orange);}
+  #toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--card);border-radius:20px;border:1.5px solid var(--card-border);max-width:540px;width:calc(100% - 32px);box-shadow:0 24px 80px rgba(0,0,0,0.2);}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+  .modal{animation:fadeUp 0.25s ease;}
+  ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+  @media(max-width:768px){#sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));}#sidebar.mobile-open{transform:translateX(0);}#main{margin-left:0!important;}.hide-mobile{display:none!important;}}
+
+  /* Section tabs */
+  .sec-tab{padding:8px 18px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text-muted);transition:all 0.15s;}
+  .sec-tab.active{background:var(--green);color:white;box-shadow:0 4px 12px rgba(22,163,74,0.3);}
+  .sec-tab:hover:not(.active){background:rgba(22,163,74,0.08);color:var(--green);}
+
+  /* Logo upload area */
+  .logo-drop{border:2.5px dashed var(--input-border);border-radius:14px;background:var(--input-bg);cursor:pointer;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;min-height:130px;}
+  .logo-drop:hover,.logo-drop.over{border-color:var(--green-light);background:rgba(22,163,74,0.04);}
+  .logo-drop input{display:none;}
+
+  /* Preview rapor paper */
+  .rapor-paper{background:white;color:#1a1a1a;font-family:'Times New Roman',serif;width:100%;padding:24px 28px;border-radius:8px;font-size:11.5px;line-height:1.5;box-shadow:0 4px 20px rgba(0,0,0,0.1);}
+  .rapor-paper table{width:100%;border-collapse:collapse;}
+  .rapor-paper th,.rapor-paper td{border:1px solid #333;padding:4px 8px;font-size:11px;}
+  .rapor-paper th{background:#e8f5e9;font-weight:700;text-align:center;}
+  .kop-line{height:4px;background:linear-gradient(90deg,#16a34a,#ea580c);margin-bottom:12px;border-radius:2px;}
+  .header-box{text-align:center;border:2.5px solid #333;padding:10px 12px;margin-bottom:12px;border-radius:4px;display:flex;align-items:center;gap:14px;}
+  .header-box .logo-area{width:64px;height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1px solid #ccc;border-radius:4px;}
+  .header-box .logo-area img{max-width:100%;max-height:100%;object-fit:contain;}
+  .header-box .logo-area .logo-placeholder{font-size:24px;}
+  .header-box .kop-text{flex:1;text-align:center;}
+  .kop-instansi{font-size:10.5px;margin-bottom:2px;}
+  .school-name{font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:0.02em;margin:2px 0;}
+  .kop-detail{font-size:10.5px;color:#444;}
+  .section-title{font-weight:700;font-size:12px;margin:10px 0 5px;text-transform:uppercase;border-bottom:1.5px solid #333;padding-bottom:3px;}
+
+  /* Unsaved badge */
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+  .unsaved-dot{width:8px;height:8px;border-radius:50%;background:var(--orange);animation:pulse 2s infinite;display:inline-block;margin-right:4px;}
+
+  /* Field group card */
+  .field-group{background:var(--card);border:1.5px solid var(--card-border);border-radius:14px;padding:20px;}
+  .field-group-title{font-size:13px;font-weight:800;color:var(--text);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+
+  /* History entry */
+  .hist-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--input-bg);border:1px solid var(--border);cursor:pointer;transition:border-color 0.15s;}
+  .hist-item:hover{border-color:var(--green-light);}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside id="sidebar">
+  <div class="flex items-center gap-3 p-5 border-b" style="border-color:var(--border)">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow flex-shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
+    <div><p class="font-extrabold text-sm" style="background:linear-gradient(135deg,#16a34a,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">e-Rapor</p><p class="text-xs" style="color:var(--text-subtle)">Modern Edition</p></div>
+  </div>
+  <div class="mx-3 my-3 p-3 rounded-xl" style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.15)"><p class="text-xs font-semibold" style="color:var(--green)">📅 TA 2024/2025</p><p class="text-xs mt-0.5" style="color:var(--text-muted)">Semester Ganjil · Aktif</p></div>
+  <nav class="flex-1 overflow-y-auto py-2">
+    <p class="nav-section">Utama</p>
+    <a href="dashboard.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard</a>
+    <p class="nav-section">Data Master</p>
+    <a href="master-lembaga.html" class="nav-link active">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>
+      Data Lembaga
+    </a>
+    <a href="master-tahunajaran.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>Tahun Ajaran</a>
+    <a href="master-kelas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>Kelas</a>
+    <a href="master-siswa.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Siswa</a>
+    <a href="master-guru.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Guru</a>
+    <a href="master-mapel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Mata Pelajaran</a>
+    <p class="nav-section">Penilaian</p>
+    <a href="input-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Input Nilai</a>
+    <a href="rekap-nilai.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Rekap Nilai</a>
+    <p class="nav-section">Laporan</p>
+    <a href="cetak-rapor.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>Cetak Rapor</a>
+    <a href="export-excel.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Export Excel</a>
+    <p class="nav-section">Sistem</p>
+    <a href="users.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Manajemen User</a>
+    <a href="log-aktivitas.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>Log Aktivitas</a>
+    <a href="backup.html" class="nav-link"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8 1.79 8 4"/></svg>Backup Database</a>
+  </nav>
+  <div class="p-4 border-t" style="border-color:var(--border)">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">Administrator</p><p class="text-xs truncate" style="color:var(--text-muted)">admin@erapor.id</p></div>
+      <a href="index.html" class="p-1.5 rounded-lg text-red-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></a>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div id="main">
+
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg" style="color:var(--text-muted)"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="flex items-center gap-2 text-sm hide-mobile" style="color:var(--text-muted)">
+      e-Rapor
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      Data Master
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-semibold" style="color:var(--text)">Data Lembaga</span>
+    </div>
+    <div class="flex-1"></div>
+    <!-- Unsaved indicator -->
+    <div id="unsaved-indicator" class="hidden items-center gap-1.5 text-xs font-semibold mr-2" style="color:var(--orange)">
+      <span class="unsaved-dot"></span> Ada perubahan belum disimpan
+    </div>
+    <button onclick="toggleDark()" class="p-2 rounded-lg" style="color:var(--text-muted)">
+      <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.364 2.05a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM21 11h1a1 1 0 110 2h-1a1 1 0 110-2zM3 11H2a1 1 0 100 2h1a1 1 0 100-2zm14.657 8.657l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 011.414-1.414zM12 20a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zm-6.364-1.343a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM12 7a5 5 0 110 10A5 5 0 0112 7z"/></svg>
+      <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+  </header>
+
+  <main class="p-6">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold">Data Lembaga</h1>
+        <p class="text-sm mt-1" style="color:var(--text-muted)">Informasi identitas sekolah yang akan tampil pada header dan tanda tangan rapor</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-ghost" onclick="resetForm()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Reset
+        </button>
+        <button class="btn btn-ghost" onclick="openHistoryModal()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Riwayat
+        </button>
+        <button class="btn btn-primary" onclick="saveLembaga()">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Simpan Data Lembaga
+        </button>
+      </div>
+    </div>
+
+    <!-- Impact info banners -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+      <div class="flex items-start gap-3 p-4 rounded-xl" style="background:rgba(22,163,74,0.07);border:1.5px solid rgba(22,163,74,0.2)">
+        <div class="text-2xl flex-shrink-0">🏛️</div>
+        <div>
+          <p class="font-bold text-sm" style="color:var(--green)">Tampil di Header Rapor</p>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted)">Nama Lembaga, NSM, NPSN, Alamat, Telepon, Email, dan Logo akan muncul di bagian kop surat rapor peserta didik</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 p-4 rounded-xl" style="background:rgba(234,88,12,0.07);border:1.5px solid rgba(234,88,12,0.2)">
+        <div class="text-2xl flex-shrink-0">✍️</div>
+        <div>
+          <p class="font-bold text-sm" style="color:var(--orange)">Tampil di Tanda Tangan Rapor</p>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted)">Nama Pimpinan dan NIP akan otomatis muncul di bagian tanda tangan Kepala Sekolah pada setiap rapor yang dicetak</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section tabs -->
+    <div class="flex gap-2 mb-5 flex-wrap p-1 rounded-xl" style="background:var(--input-bg);border:1.5px solid var(--input-border);width:fit-content">
+      <button class="sec-tab active" onclick="showSection('identitas',this)">🏛️ Identitas Lembaga</button>
+      <button class="sec-tab" onclick="showSection('pimpinan',this)">👤 Data Pimpinan</button>
+      <button class="sec-tab" onclick="showSection('logo',this)">🖼️ Logo & Visual</button>
+      <button class="sec-tab" onclick="showSection('preview',this)">👁️ Preview Rapor</button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+      <!-- ═══ LEFT: Form panels ═══ -->
+      <div class="lg:col-span-2 space-y-4">
+
+        <!-- ── IDENTITAS LEMBAGA ── -->
+        <div id="sec-identitas">
+          <div class="field-group">
+            <div class="field-group-title">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-base" style="background:rgba(22,163,74,0.1)">🏛️</div>
+              Identitas Lembaga
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              <div class="md:col-span-2">
+                <label class="label">Nama Lembaga <span class="req">*</span></label>
+                <input type="text" id="f-nama-lembaga" class="input" placeholder="Contoh: SMP Negeri 1 Kota Bandung"
+                  oninput="markUnsaved();liveUpdate()"/>
+                <p class="text-xs mt-1.5" style="color:var(--text-subtle)">Nama resmi lembaga sesuai dokumen legal. Akan tampil di header rapor.</p>
+              </div>
+
+              <div>
+                <label class="label">Jenis Lembaga <span class="req">*</span></label>
+                <select id="f-jenis" class="input" onchange="markUnsaved();liveUpdate()">
+                  <option value="SMP Negeri">SMP Negeri</option>
+                  <option value="SMP Swasta">SMP Swasta</option>
+                  <option value="MTs Negeri">MTs Negeri</option>
+                  <option value="MTs Swasta">MTs Swasta</option>
+                  <option value="SD Negeri">SD Negeri</option>
+                  <option value="SD Swasta">SD Swasta</option>
+                  <option value="MI Negeri">MI Negeri</option>
+                  <option value="MI Swasta">MI Swasta</option>
+                  <option value="SMA Negeri">SMA Negeri</option>
+                  <option value="SMA Swasta">SMA Swasta</option>
+                  <option value="MA Negeri">MA Negeri</option>
+                  <option value="SMK Negeri">SMK Negeri</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="label">Status Akreditasi</label>
+                <select id="f-akreditasi" class="input" onchange="markUnsaved();liveUpdate()">
+                  <option value="">Belum Terakreditasi</option>
+                  <option value="A" selected>Terakreditasi A</option>
+                  <option value="B">Terakreditasi B</option>
+                  <option value="C">Terakreditasi C</option>
+                  <option value="Unggul">Terakreditasi Unggul</option>
+                  <option value="Baik Sekali">Terakreditasi Baik Sekali</option>
+                  <option value="Baik">Terakreditasi Baik</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="label">NSM <span class="text-xs font-normal normal-case" style="color:var(--text-subtle)">(Nomor Statistik Madrasah)</span></label>
+                <input type="text" id="f-nsm" class="input font-mono" placeholder="12 digit NSM (jika ada)"
+                  maxlength="12" oninput="markUnsaved();liveUpdate();validateNSM(this)"/>
+                <p id="nsm-hint" class="text-xs mt-1" style="color:var(--text-subtle)">Diisi untuk lembaga di bawah Kemenag (MI, MTs, MA)</p>
+              </div>
+
+              <div>
+                <label class="label">NPSN <span class="req">*</span> <span class="text-xs font-normal normal-case" style="color:var(--text-subtle)">(Nomor Pokok Sekolah Nasional)</span></label>
+                <input type="text" id="f-npsn" class="input font-mono" placeholder="8 digit NPSN"
+                  maxlength="8" oninput="markUnsaved();liveUpdate();validateNPSN(this)"/>
+                <p id="npsn-hint" class="text-xs mt-1" style="color:var(--text-subtle)">8 digit angka dari Data Pokok Pendidikan (Dapodik)</p>
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="label">Alamat Lengkap <span class="req">*</span></label>
+                <textarea id="f-alamat" class="input" rows="2" placeholder="Jl. Rajawali No. 5, Kel. Cicendo, Kec. Cicendo, Kota Bandung 40172"
+                  oninput="markUnsaved();liveUpdate()"></textarea>
+              </div>
+
+              <div>
+                <label class="label">Nomor Telepon</label>
+                <div class="relative">
+                  <input type="text" id="f-telp" class="input pl-10" placeholder="(022) 4203861"
+                    oninput="markUnsaved();liveUpdate()"/>
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-base">📞</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="label">Nomor Fax</label>
+                <div class="relative">
+                  <input type="text" id="f-fax" class="input pl-10" placeholder="(022) 4203862"
+                    oninput="markUnsaved();liveUpdate()"/>
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-base">📠</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="label">Email Resmi Lembaga</label>
+                <div class="relative">
+                  <input type="email" id="f-email" class="input pl-10" placeholder="info@smpn1bandung.sch.id"
+                    oninput="markUnsaved();liveUpdate()"/>
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-base">✉️</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="label">Website / URL</label>
+                <div class="relative">
+                  <input type="text" id="f-website" class="input pl-10" placeholder="www.smpn1bandung.sch.id"
+                    oninput="markUnsaved();liveUpdate()"/>
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-base">🌐</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="label">Kabupaten / Kota</label>
+                <input type="text" id="f-kota" class="input" placeholder="Kota Bandung"
+                  oninput="markUnsaved();liveUpdate()"/>
+              </div>
+
+              <div>
+                <label class="label">Provinsi</label>
+                <select id="f-provinsi" class="input" onchange="markUnsaved();liveUpdate()">
+                  <option value="">-- Pilih Provinsi --</option>
+                  <option>Aceh</option><option>Sumatera Utara</option><option>Sumatera Barat</option>
+                  <option>Riau</option><option>Kepulauan Riau</option><option>Jambi</option>
+                  <option>Sumatera Selatan</option><option>Bengkulu</option><option>Lampung</option>
+                  <option>Kepulauan Bangka Belitung</option><option>DKI Jakarta</option>
+                  <option selected>Jawa Barat</option><option>Banten</option><option>Jawa Tengah</option>
+                  <option>DI Yogyakarta</option><option>Jawa Timur</option><option>Bali</option>
+                  <option>Nusa Tenggara Barat</option><option>Nusa Tenggara Timur</option>
+                  <option>Kalimantan Barat</option><option>Kalimantan Tengah</option>
+                  <option>Kalimantan Selatan</option><option>Kalimantan Timur</option>
+                  <option>Kalimantan Utara</option><option>Sulawesi Utara</option>
+                  <option>Sulawesi Tengah</option><option>Sulawesi Selatan</option>
+                  <option>Sulawesi Tenggara</option><option>Gorontalo</option>
+                  <option>Sulawesi Barat</option><option>Maluku</option><option>Maluku Utara</option>
+                  <option>Papua</option><option>Papua Barat</option><option>Papua Selatan</option>
+                  <option>Papua Tengah</option><option>Papua Pegunungan</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="label">Kode Pos</label>
+                <input type="text" id="f-kodepos" class="input font-mono" placeholder="40172" maxlength="5"
+                  oninput="markUnsaved();liveUpdate()"/>
+              </div>
+
+              <div>
+                <label class="label">Koordinat (opsional)</label>
+                <input type="text" id="f-koordinat" class="input font-mono text-xs" placeholder="-6.9174641, 107.6191228"
+                  oninput="markUnsaved()"/>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ── DATA PIMPINAN ── -->
+        <div id="sec-pimpinan">
+          <div class="field-group">
+            <div class="field-group-title">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-base" style="background:rgba(234,88,12,0.1)">👤</div>
+              Data Pimpinan / Kepala Sekolah
+              <span class="badge badge-orange ml-auto">Tampil di TTD Rapor</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              <div class="md:col-span-2">
+                <label class="label">Nama Lengkap Pimpinan <span class="req">*</span></label>
+                <input type="text" id="f-nama-pimpinan" class="input" placeholder="Contoh: Dra. Sri Mulyani, M.Pd"
+                  oninput="markUnsaved();liveUpdate()"/>
+                <p class="text-xs mt-1.5" style="color:var(--text-subtle)">Nama beserta gelar — akan tampil di bawah garis TTD Kepala Sekolah pada rapor</p>
+              </div>
+
+              <div>
+                <label class="label">NIP Pimpinan <span class="req">*</span></label>
+                <input type="text" id="f-nip-pimpinan" class="input font-mono" placeholder="19680312 199403 2 004"
+                  oninput="markUnsaved();liveUpdate()"/>
+                <p class="text-xs mt-1.5" style="color:var(--text-subtle)">Format: 18 digit NIP PNS. Kosongkan jika bukan PNS.</p>
+              </div>
+
+              <div>
+                <label class="label">Jabatan / Gelar Jabatan</label>
+                <select id="f-jabatan-pimpinan" class="input" onchange="markUnsaved();liveUpdate()">
+                  <option value="Kepala Sekolah">Kepala Sekolah</option>
+                  <option value="Kepala Madrasah">Kepala Madrasah</option>
+                  <option value="Plt. Kepala Sekolah">Plt. Kepala Sekolah</option>
+                  <option value="Pjs. Kepala Sekolah">Pjs. Kepala Sekolah</option>
+                  <option value="Direktur">Direktur</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="label">NUPTK Pimpinan</label>
+                <input type="text" id="f-nuptk-pimpinan" class="input font-mono" placeholder="16 digit NUPTK"
+                  maxlength="16" oninput="markUnsaved()"/>
+              </div>
+
+              <div>
+                <label class="label">No. HP / WhatsApp</label>
+                <input type="text" id="f-hp-pimpinan" class="input" placeholder="0812-3456-7890"
+                  oninput="markUnsaved()"/>
+              </div>
+
+              <!-- Kota & Tanggal TTD -->
+              <div class="md:col-span-2">
+                <label class="label">Format Kota & Tanggal TTD pada Rapor</label>
+                <div class="flex items-center gap-3 flex-wrap">
+                  <input type="text" id="f-kota-ttd" class="input" style="max-width:180px" placeholder="Bandung"
+                    oninput="markUnsaved();liveUpdate()"/>
+                  <span class="text-sm font-semibold" style="color:var(--text-muted)">,</span>
+                  <select id="f-tgl-ttd-mode" class="input" style="max-width:200px" onchange="markUnsaved();toggleTglMode()">
+                    <option value="auto">Otomatis (tanggal cetak)</option>
+                    <option value="manual">Tanggal tetap</option>
+                    <option value="akhir-semester">Akhir semester aktif</option>
+                  </select>
+                  <input type="date" id="f-tgl-ttd-manual" class="input hidden" style="max-width:180px" oninput="markUnsaved();liveUpdate()"/>
+                </div>
+                <p class="text-xs mt-1.5" style="color:var(--text-subtle)">Contoh tampilan: <span id="preview-kota-tgl" class="font-semibold" style="color:var(--green)">Bandung, 20 Desember 2024</span></p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Pimpinan sebelumnya (arsip) -->
+          <div class="field-group mt-4">
+            <div class="field-group-title">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-base" style="background:rgba(59,130,246,0.1)">📜</div>
+              Arsip Pimpinan Sebelumnya
+            </div>
+            <div class="space-y-2" id="arsip-pimpinan">
+              <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--input-bg);border:1px solid var(--border)">
+                <div>
+                  <p class="text-sm font-semibold">Drs. H. Bambang Suwito, M.Pd</p>
+                  <p class="text-xs" style="color:var(--text-muted)">NIP: 19620514 198803 1 005 · 2018 – 2023</p>
+                </div>
+                <span class="badge" style="background:rgba(107,114,128,0.1);color:#6b7280">Arsip</span>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--input-bg);border:1px solid var(--border)">
+                <div>
+                  <p class="text-sm font-semibold">Dra. Endang Sulistyowati, M.Si</p>
+                  <p class="text-xs" style="color:var(--text-muted)">NIP: 19590820 198101 2 003 · 2012 – 2018</p>
+                </div>
+                <span class="badge" style="background:rgba(107,114,128,0.1);color:#6b7280">Arsip</span>
+              </div>
+            </div>
+            <button onclick="openArsipModal()" class="btn btn-ghost btn-sm mt-3 w-full">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Tambah Arsip Pimpinan
+            </button>
+          </div>
+        </div>
+
+        <!-- ── LOGO & VISUAL ── -->
+        <div id="sec-logo">
+          <div class="field-group">
+            <div class="field-group-title">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-base" style="background:rgba(168,85,247,0.1)">🖼️</div>
+              Logo & Visual Rapor
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+              <!-- Logo lembaga -->
+              <div>
+                <label class="label">Logo Lembaga</label>
+                <div class="logo-drop" id="logo-drop"
+                  ondragover="logoDrag(event,true)" ondragleave="logoDrag(event,false)" ondrop="logoDrop(event)"
+                  onclick="document.getElementById('logo-file').click()">
+                  <input type="file" id="logo-file" accept="image/*" onchange="logoSelect(event)"/>
+                  <div id="logo-preview-area">
+                    <div class="w-16 h-16 rounded-xl mx-auto mb-2 flex items-center justify-center text-3xl" style="background:rgba(22,163,74,0.08)">🏛️</div>
+                    <p class="text-xs font-semibold">Drag & drop atau klik</p>
+                    <p class="text-xs mt-0.5" style="color:var(--text-muted)">PNG, JPG, SVG · Maks 2 MB</p>
+                  </div>
+                </div>
+                <div id="logo-info" class="hidden mt-2 flex items-center gap-2 text-xs" style="color:var(--text-muted)">
+                  <span>✓ Logo terupload</span>
+                  <button onclick="clearLogo()" class="text-red-400 hover:text-red-500">Hapus</button>
+                </div>
+                <p class="text-xs mt-2" style="color:var(--text-subtle)">Rekomendasi: 200×200px, background transparan (PNG)</p>
+              </div>
+
+              <!-- Kop style -->
+              <div class="space-y-4">
+                <div>
+                  <label class="label">Posisi Logo di Kop Rapor</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setLogoPos(this,'kiri')" class="logo-pos-btn p-2 rounded-xl border-2 text-xs font-semibold text-center transition-all" style="border-color:var(--green);background:rgba(22,163,74,0.06);color:var(--green)" data-pos="kiri">
+                      ⬅️ Kiri
+                    </button>
+                    <button onclick="setLogoPos(this,'tengah')" class="logo-pos-btn p-2 rounded-xl border-2 text-xs font-semibold text-center transition-all" style="border-color:var(--border);color:var(--text-muted)" data-pos="tengah">
+                      ↔️ Tengah
+                    </button>
+                    <button onclick="setLogoPos(this,'kanan')" class="logo-pos-btn p-2 rounded-xl border-2 text-xs font-semibold text-center transition-all" style="border-color:var(--border);color:var(--text-muted)" data-pos="kanan">
+                      ➡️ Kanan
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label class="label">Warna Garis Kop</label>
+                  <div class="flex items-center gap-3">
+                    <input type="color" id="f-warna-kop" value="#16a34a" class="w-10 h-10 rounded-lg cursor-pointer border-2" style="border-color:var(--border)" oninput="markUnsaved();liveUpdate()"/>
+                    <input type="color" id="f-warna-kop2" value="#ea580c" class="w-10 h-10 rounded-lg cursor-pointer border-2" style="border-color:var(--border)" oninput="markUnsaved();liveUpdate()"/>
+                    <div>
+                      <p class="text-xs font-semibold">Gradien dua warna</p>
+                      <p class="text-xs" style="color:var(--text-muted)">Warna garis atas rapor</p>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label class="label">Nama Instansi Atasan (opsional)</label>
+                  <input type="text" id="f-instansi-atasan" class="input text-sm" placeholder="Dinas Pendidikan Kota Bandung"
+                    oninput="markUnsaved();liveUpdate()"/>
+                  <p class="text-xs mt-1" style="color:var(--text-subtle)">Tampil di atas nama lembaga pada kop rapor</p>
+                </div>
+                <div>
+                  <label class="label">Kalimat Tambahan Kop (opsional)</label>
+                  <input type="text" id="f-kalimat-kop" class="input text-sm" placeholder="Terakreditasi A · NSS: 20219254"
+                    oninput="markUnsaved();liveUpdate()"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── PREVIEW RAPOR ── -->
+        <div id="sec-preview">
+          <div class="field-group">
+            <div class="field-group-title">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-base" style="background:rgba(59,130,246,0.1)">👁️</div>
+              Preview Tampilan di Rapor
+              <button onclick="liveUpdate()" class="btn btn-sm btn-ghost ml-auto">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Refresh Preview
+              </button>
+            </div>
+            <!-- Rapor paper preview -->
+            <div id="rapor-preview-full" class="overflow-auto" style="max-height:500px">
+              <!-- Generated by JS -->
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /left col -->
+
+      <!-- ═══ RIGHT: Live mini preview + status ═══ -->
+      <div class="space-y-4">
+
+        <!-- Status card -->
+        <div class="card p-4">
+          <h3 class="font-bold text-sm mb-3">📊 Status Data Lembaga</h3>
+          <div class="space-y-2" id="status-list">
+            <!-- Generated by JS -->
+          </div>
+          <div class="mt-4 pt-4 border-t" style="border-color:var(--border)">
+            <div class="flex items-center justify-between text-xs">
+              <span style="color:var(--text-muted)">Kelengkapan data</span>
+              <span id="completeness-pct" class="font-bold" style="color:var(--green)">0%</span>
+            </div>
+            <div class="mt-1.5 h-2 rounded-full" style="background:var(--border)">
+              <div id="completeness-bar" class="h-2 rounded-full transition-all duration-500" style="background:linear-gradient(90deg,var(--green),var(--green-light));width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini header preview -->
+        <div class="card p-4">
+          <h3 class="font-bold text-sm mb-3">🏛️ Preview Header Rapor</h3>
+          <div id="mini-header-preview" class="overflow-hidden" style="transform:scale(0.75);transform-origin:top left;width:133%;">
+            <!-- Generated by JS -->
+          </div>
+        </div>
+
+        <!-- Mini TTD preview -->
+        <div class="card p-4">
+          <h3 class="font-bold text-sm mb-3">✍️ Preview Tanda Tangan</h3>
+          <div id="mini-ttd-preview" style="font-family:'Times New Roman',serif;font-size:12px;color:#1a1a1a;padding:8px">
+            <!-- Generated by JS -->
+          </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="card p-4">
+          <h3 class="font-bold text-sm mb-3">⚡ Aksi Cepat</h3>
+          <div class="space-y-2">
+            <button onclick="saveLembaga()" class="btn btn-primary w-full">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Simpan Semua Perubahan
+            </button>
+            <a href="cetak-rapor.html" class="btn btn-ghost w-full" style="justify-content:center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+              Lihat di Cetak Rapor
+            </a>
+            <button onclick="exportData()" class="btn btn-ghost w-full">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Export Data JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Terakhir disimpan -->
+        <div class="card p-4">
+          <p class="text-xs font-bold mb-2" style="color:var(--text-muted)">TERAKHIR DISIMPAN</p>
+          <p class="text-sm font-semibold" id="last-saved">Belum pernah disimpan</p>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted)" id="last-saved-by">–</p>
+        </div>
+      </div>
+
+    </div><!-- /grid -->
+  </main>
+</div><!-- /#main -->
+
+<!-- Modal Arsip Pimpinan -->
+<div id="modal-arsip" class="modal-overlay" onclick="if(event.target===this)document.getElementById('modal-arsip').classList.remove('open')">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-extrabold text-lg">Tambah Arsip Pimpinan</h2>
+      <button onclick="document.getElementById('modal-arsip').classList.remove('open')" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 text-red-400 text-lg">✕</button>
+    </div>
+    <div class="space-y-4">
+      <div><label class="label">Nama Lengkap + Gelar <span class="req">*</span></label><input type="text" id="arsip-nama" class="input" placeholder="Drs. Nama Pimpinan, M.Pd"/></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="label">NIP</label><input type="text" id="arsip-nip" class="input font-mono" placeholder="18 digit NIP"/></div>
+        <div><label class="label">Jabatan</label><select id="arsip-jabatan" class="input"><option>Kepala Sekolah</option><option>Plt. Kepala Sekolah</option></select></div>
+        <div><label class="label">Tahun Mulai</label><input type="number" id="arsip-mulai" class="input" placeholder="2018"/></div>
+        <div><label class="label">Tahun Selesai</label><input type="number" id="arsip-selesai" class="input" placeholder="2023"/></div>
+      </div>
+    </div>
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn btn-ghost" onclick="document.getElementById('modal-arsip').classList.remove('open')">Batal</button>
+      <button class="btn btn-primary" onclick="saveArsip()">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Simpan Arsip
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Riwayat Perubahan -->
+<div id="modal-history" class="modal-overlay" onclick="if(event.target===this)document.getElementById('modal-history').classList.remove('open')">
+  <div class="modal p-6" style="max-width:520px">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-extrabold text-lg">Riwayat Perubahan</h2>
+      <button onclick="document.getElementById('modal-history').classList.remove('open')" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-50 text-red-400 text-lg">✕</button>
+    </div>
+    <div class="space-y-2 max-h-72 overflow-y-auto" id="history-list">
+      <!-- Generated by JS -->
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;"></div>
+
+<script>
+  const LS_KEY = 'erapor_lembaga_data';
+  const LS_HIST = 'erapor_lembaga_history';
+
+  /* ── Core helpers ── */
+  function toggleSidebar(){const s=document.getElementById('sidebar'),m=document.getElementById('main');if(window.innerWidth<768)s.classList.toggle('mobile-open');else{s.classList.toggle('collapsed');m.classList.toggle('expanded');}}
+  function toggleDark(){document.documentElement.classList.toggle('dark');localStorage.setItem('dark',document.documentElement.classList.contains('dark'));}
+  if(localStorage.getItem('dark')==='true')document.documentElement.classList.add('dark');
+  function showToast(msg,type='success'){const c={success:'#16a34a',error:'#ef4444',warning:'#ea580c'}[type]||'#16a34a';const t=document.createElement('div');t.style.cssText=`background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.1);color:var(--text);max-width:340px`;t.innerHTML=`<span style="color:${c};font-size:15px">${type==='success'?'✓':type==='error'?'✗':'!'}</span><span>${msg}</span>`;document.getElementById('toast-container').appendChild(t);setTimeout(()=>t.remove(),4000);}
+
+  /* ── Section tabs ── */
+  const sections = ['identitas','pimpinan','logo','preview'];
+  function showSection(sec, el) {
+    sections.forEach(s => {
+      const panel = document.getElementById('sec-'+s);
+      if(panel) panel.classList.toggle('hidden', s !== sec);
+    });
+    document.querySelectorAll('.sec-tab').forEach(b => b.classList.remove('active'));
+    if(el) el.classList.add('active');
+    if(sec === 'preview') liveUpdate();
+  }
+  // Show identitas by default, hide others
+  sections.slice(1).forEach(s => {
+    const p = document.getElementById('sec-'+s);
+    if(p) p.classList.add('hidden');
+  });
+
+  /* ── Unsaved state ── */
+  let hasUnsaved = false;
+  function markUnsaved(){
+    hasUnsaved=true;
+    document.getElementById('unsaved-indicator').classList.remove('hidden');
+    document.getElementById('unsaved-indicator').style.display='flex';
+  }
+  function clearUnsaved(){
+    hasUnsaved=false;
+    document.getElementById('unsaved-indicator').classList.add('hidden');
+    document.getElementById('unsaved-indicator').style.display='';
+  }
+
+  /* ── Validation ── */
+  function validateNSM(el){
+    const v=el.value.replace(/\D/g,'');
+    el.value=v;
+    const hint=document.getElementById('nsm-hint');
+    if(v&&v.length!==12){el.classList.add('error');hint.style.color='#ef4444';hint.textContent='NSM harus 12 digit angka';}
+    else{el.classList.remove('error');hint.style.color='var(--text-subtle)';hint.textContent='Diisi untuk lembaga di bawah Kemenag (MI, MTs, MA)';}
+  }
+  function validateNPSN(el){
+    const v=el.value.replace(/\D/g,'');
+    el.value=v;
+    const hint=document.getElementById('npsn-hint');
+    if(v&&v.length!==8){el.classList.add('error');hint.style.color='#ef4444';hint.textContent='NPSN harus 8 digit angka';}
+    else{el.classList.remove('error');hint.style.color='var(--text-subtle)';hint.textContent='8 digit angka dari Data Pokok Pendidikan (Dapodik)';}
+  }
+
+  /* ── Get form data ── */
+  function getData(){
+    return {
+      namaLembaga: gv('f-nama-lembaga'),
+      jenis: gv('f-jenis'),
+      akreditasi: gv('f-akreditasi'),
+      nsm: gv('f-nsm'),
+      npsn: gv('f-npsn'),
+      alamat: gv('f-alamat'),
+      telp: gv('f-telp'),
+      fax: gv('f-fax'),
+      email: gv('f-email'),
+      website: gv('f-website'),
+      kota: gv('f-kota'),
+      provinsi: gv('f-provinsi'),
+      kodepos: gv('f-kodepos'),
+      koordinat: gv('f-koordinat'),
+      namaPimpinan: gv('f-nama-pimpinan'),
+      nipPimpinan: gv('f-nip-pimpinan'),
+      jabatanPimpinan: gv('f-jabatan-pimpinan'),
+      nuptk: gv('f-nuptk-pimpinan'),
+      hpPimpinan: gv('f-hp-pimpinan'),
+      kotaTTD: gv('f-kota-ttd'),
+      tglMode: gv('f-tgl-ttd-mode'),
+      tglManual: gv('f-tgl-ttd-manual'),
+      instansiAtasan: gv('f-instansi-atasan'),
+      kalimatKop: gv('f-kalimat-kop'),
+      warnaKop1: gv('f-warna-kop'),
+      warnaKop2: gv('f-warna-kop2'),
+      logoPos: currentLogoPos,
+      logoDataUrl: currentLogoDataUrl,
+    };
+  }
+  function gv(id){const el=document.getElementById(id);return el?el.value:'';}
+  function sv(id,val){const el=document.getElementById(id);if(el&&val!==undefined)el.value=val;}
+
+  /* ── Set form data ── */
+  function setData(d){
+    if(!d)return;
+    sv('f-nama-lembaga',d.namaLembaga);
+    sv('f-jenis',d.jenis);
+    sv('f-akreditasi',d.akreditasi);
+    sv('f-nsm',d.nsm);
+    sv('f-npsn',d.npsn);
+    sv('f-alamat',d.alamat);
+    sv('f-telp',d.telp);
+    sv('f-fax',d.fax);
+    sv('f-email',d.email);
+    sv('f-website',d.website);
+    sv('f-kota',d.kota);
+    sv('f-provinsi',d.provinsi);
+    sv('f-kodepos',d.kodepos);
+    sv('f-koordinat',d.koordinat);
+    sv('f-nama-pimpinan',d.namaPimpinan);
+    sv('f-nip-pimpinan',d.nipPimpinan);
+    sv('f-jabatan-pimpinan',d.jabatanPimpinan);
+    sv('f-nuptk-pimpinan',d.nuptk);
+    sv('f-hp-pimpinan',d.hpPimpinan);
+    sv('f-kota-ttd',d.kotaTTD);
+    sv('f-tgl-ttd-mode',d.tglMode);
+    sv('f-tgl-ttd-manual',d.tglManual);
+    sv('f-instansi-atasan',d.instansiAtasan);
+    sv('f-kalimat-kop',d.kalimatKop);
+    sv('f-warna-kop',d.warnaKop1||'#16a34a');
+    sv('f-warna-kop2',d.warnaKop2||'#ea580c');
+    if(d.logoPos)setLogoPos(document.querySelector(`[data-pos="${d.logoPos}"]`),d.logoPos,true);
+    if(d.logoDataUrl){currentLogoDataUrl=d.logoDataUrl;renderLogoPreview();}
+    toggleTglMode();
+    liveUpdate();
+  }
+
+  /* ── Logo ── */
+  let currentLogoDataUrl = null;
+  let currentLogoPos = 'kiri';
+
+  function logoDrag(e,on){e.preventDefault();document.getElementById('logo-drop').classList.toggle('over',on);}
+  function logoDrop(e){e.preventDefault();document.getElementById('logo-drop').classList.remove('over');const f=e.dataTransfer.files[0];if(f)processLogo(f);}
+  function logoSelect(e){const f=e.target.files[0];if(f)processLogo(f);}
+  function processLogo(f){
+    if(!f.type.startsWith('image/')){showToast('File harus berupa gambar','error');return;}
+    if(f.size>2*1024*1024){showToast('Ukuran logo maks. 2 MB','error');return;}
+    const reader=new FileReader();
+    reader.onload=e=>{currentLogoDataUrl=e.target.result;renderLogoPreview();markUnsaved();liveUpdate();};
+    reader.readAsDataURL(f);
+  }
+  function renderLogoPreview(){
+    const area=document.getElementById('logo-preview-area');
+    const info=document.getElementById('logo-info');
+    if(currentLogoDataUrl){
+      area.innerHTML=`<img src="${currentLogoDataUrl}" style="max-width:80px;max-height:80px;object-fit:contain;border-radius:8px;margin:0 auto;display:block" alt="Logo"/>`;
+      info.classList.remove('hidden');
+    } else {
+      area.innerHTML=`<div class="w-16 h-16 rounded-xl mx-auto mb-2 flex items-center justify-center text-3xl" style="background:rgba(22,163,74,0.08)">🏛️</div><p class="text-xs font-semibold">Drag & drop atau klik</p><p class="text-xs mt-0.5" style="color:var(--text-muted)">PNG, JPG, SVG · Maks 2 MB</p>`;
+      info.classList.add('hidden');
+    }
+  }
+  function clearLogo(){currentLogoDataUrl=null;renderLogoPreview();document.getElementById('logo-file').value='';markUnsaved();liveUpdate();}
+  function setLogoPos(el,pos,silent=false){
+    currentLogoPos=pos;
+    document.querySelectorAll('.logo-pos-btn').forEach(b=>{
+      b.style.borderColor=b.dataset.pos===pos?'var(--green)':'var(--border)';
+      b.style.background=b.dataset.pos===pos?'rgba(22,163,74,0.06)':'var(--card)';
+      b.style.color=b.dataset.pos===pos?'var(--green)':'var(--text-muted)';
+    });
+    if(!silent){markUnsaved();liveUpdate();}
+  }
+
+  /* ── Tgl TTD mode ── */
+  function toggleTglMode(){
+    const mode=gv('f-tgl-ttd-mode');
+    const manualInput=document.getElementById('f-tgl-ttd-manual');
+    manualInput.classList.toggle('hidden',mode!=='manual');
+    liveUpdate();
+  }
+
+  /* ── Format tanggal TTD ── */
+  function formatTglTTD(){
+    const mode=gv('f-tgl-ttd-mode');
+    const kota=gv('f-kota-ttd')||'___________';
+    const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    let tgl;
+    if(mode==='manual'){
+      const d=new Date(gv('f-tgl-ttd-manual'));
+      tgl=isNaN(d)?'____________':`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    } else if(mode==='akhir-semester'){
+      tgl='20 Desember 2024';
+    } else {
+      const now=new Date();
+      tgl=`${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    }
+    const preview=`${kota}, ${tgl}`;
+    document.getElementById('preview-kota-tgl').textContent=preview;
+    return preview;
+  }
+
+  /* ── Build kop rapor HTML ── */
+  function buildKopHTML(d, compact=false){
+    const w1=d.warnaKop1||'#16a34a', w2=d.warnaKop2||'#ea580c';
+    const akred=d.akreditasi?`Terakreditasi ${d.akreditasi}`:'';
+    const identLines=[];
+    if(d.alamat) identLines.push(d.alamat);
+    const kontak=[];
+    if(d.telp) kontak.push(`Telp. ${d.telp}`);
+    if(d.fax) kontak.push(`Fax. ${d.fax}`);
+    if(d.email) kontak.push(`Email: ${d.email}`);
+    if(kontak.length) identLines.push(kontak.join(' · '));
+    const meta=[];
+    if(akred) meta.push(akred);
+    if(d.npsn) meta.push(`NPSN: ${d.npsn}`);
+    if(d.nsm) meta.push(`NSM: ${d.nsm}`);
+
+    const logoHtml = d.logoDataUrl
+      ? `<img src="${d.logoDataUrl}" style="max-width:${compact?'44px':'56px'};max-height:${compact?'44px':'56px'};object-fit:contain;" alt="Logo"/>`
+      : `<span style="font-size:${compact?'28px':'36px'}">🏛️</span>`;
+
+    const logoBox=`<div style="width:${compact?'50px':'64px'};height:${compact?'50px':'64px'};flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1px solid #ccc;border-radius:4px">${logoHtml}</div>`;
+
+    const textBlock=`
+      <div style="flex:1;text-align:center">
+        ${d.instansiAtasan?`<p style="font-size:${compact?'9px':'10.5px'};margin-bottom:1px">${d.instansiAtasan}</p>`:''}
+        <p style="font-size:${compact?'13px':'16px'};font-weight:900;text-transform:uppercase;letter-spacing:0.02em;margin:1px 0">${d.namaLembaga||'NAMA LEMBAGA'}</p>
+        ${identLines.map(l=>`<p style="font-size:${compact?'9.5px':'10.5px'};color:#444;margin-top:1px">${l}</p>`).join('')}
+        ${meta.length?`<p style="font-size:${compact?'9px':'10px'};color:#666;margin-top:2px">${meta.join(' · ')}</p>`:''}
+        ${d.kalimatKop?`<p style="font-size:${compact?'9px':'10px'};color:#666">${d.kalimatKop}</p>`:''}
+      </div>`;
+
+    let inner;
+    if(currentLogoPos==='tengah'){
+      inner=`<div style="text-align:center">${textBlock}</div>`;
+    } else if(currentLogoPos==='kanan'){
+      inner=`${textBlock}${logoBox}`;
+    } else {
+      inner=`${logoBox}${textBlock}`;
+    }
+
+    return `
+      <div style="height:4px;background:linear-gradient(90deg,${w1},${w2});margin-bottom:${compact?'8px':'12px'};border-radius:2px"></div>
+      <div style="text-align:center;border:2px solid #333;padding:${compact?'8px':'10px'};margin-bottom:${compact?'8px':'12px'};border-radius:4px;display:flex;align-items:center;gap:12px;font-family:'Times New Roman',serif">
+        ${inner}
+      </div>`;
+  }
+
+  /* ── Build TTD HTML ── */
+  function buildTTDHTML(d, compact=false){
+    const tgl=formatTglTTD();
+    const fs=compact?'11px':'12px';
+    return `
+      <div style="margin-top:${compact?'12px':'20px'};display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;font-size:${fs};font-family:'Times New Roman',serif;color:#1a1a1a">
+        <div>
+          <p>Mengetahui,</p><p>Orang Tua / Wali</p>
+          <div style="height:${compact?'40px':'55px'}"></div>
+          <p style="border-top:1px solid #333;padding-top:4px">_______________________</p>
+        </div>
+        <div>
+          <p>${tgl}</p><p>Wali Kelas</p>
+          <div style="height:${compact?'40px':'55px'}"></div>
+          <p style="border-top:1px solid #333;padding-top:4px">_______________________</p>
+          <p style="font-size:10px">NIP. _______________________</p>
+        </div>
+        <div>
+          <p>${tgl}</p>
+          <p>${d.jabatanPimpinan||'Kepala Sekolah'},</p>
+          <div style="height:${compact?'40px':'55px'}"></div>
+          <p style="border-top:1px solid #333;padding-top:4px;font-weight:700">${d.namaPimpinan||'__________________'}</p>
+          <p style="font-size:10px">NIP. ${d.nipPimpinan||'__________________'}</p>
+        </div>
+      </div>`;
+  }
+
+  /* ── Live update all previews ── */
+  function liveUpdate(){
+    const d = getData();
+    formatTglTTD();
+
+    // Mini header
+    document.getElementById('mini-header-preview').innerHTML = buildKopHTML(d, true);
+
+    // Mini TTD
+    document.getElementById('mini-ttd-preview').innerHTML = buildTTDHTML(d, true);
+
+    // Full preview (if section visible)
+    const fp = document.getElementById('rapor-preview-full');
+    if(fp && !document.getElementById('sec-preview').classList.contains('hidden')){
+      fp.innerHTML = buildFullRaporPreview(d);
+    }
+
+    // Status checklist
+    updateStatusList(d);
+  }
+
+  /* ── Full rapor preview ── */
+  function buildFullRaporPreview(d){
+    const kop = buildKopHTML(d, false);
+    const ttd = buildTTDHTML(d, false);
+    return `
+    <div style="background:white;color:#1a1a1a;font-family:'Times New Roman',serif;padding:24px 28px;border-radius:8px;font-size:11.5px;line-height:1.5;box-shadow:0 4px 20px rgba(0,0,0,0.1)">
+      ${kop}
+      <div style="text-align:center;margin-bottom:12px">
+        <p style="font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em">Laporan Hasil Belajar Peserta Didik</p>
+        <p style="font-size:11.5px;margin-top:2px;color:#555">Semester Ganjil · Tahun Pelajaran 2024/2025</p>
+      </div>
+      <div style="font-weight:700;font-size:11px;margin:8px 0 5px;text-transform:uppercase;border-bottom:1.5px solid #333;padding-bottom:3px">A. Identitas Peserta Didik</div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:10px">
+        <tr>
+          <td style="border:none;width:50%;padding:2px 0;vertical-align:top">
+            <table style="width:100%">
+              <tr><td style="border:none;width:40%;padding:1.5px 0;font-weight:600">Nama</td><td style="border:none;padding:1.5px 0">: Anisa Rahmawati</td></tr>
+              <tr><td style="border:none;padding:1.5px 0;font-weight:600">NIS / NISN</td><td style="border:none;padding:1.5px 0">: 2024001 / 0123456789</td></tr>
+              <tr><td style="border:none;padding:1.5px 0;font-weight:600">Kelas</td><td style="border:none;padding:1.5px 0">: VII A</td></tr>
+            </table>
+          </td>
+          <td style="border:none;width:50%;padding:2px 0 2px 16px;vertical-align:top">
+            <table style="width:100%">
+              <tr><td style="border:none;width:45%;padding:1.5px 0;font-weight:600">Tempat, Tgl Lahir</td><td style="border:none;padding:1.5px 0">: Bandung, 12 Jan 2012</td></tr>
+              <tr><td style="border:none;padding:1.5px 0;font-weight:600">Nama Ayah</td><td style="border:none;padding:1.5px 0">: Bpk. Rahmat</td></tr>
+              <tr><td style="border:none;padding:1.5px 0;font-weight:600">Nama Ibu</td><td style="border:none;padding:1.5px 0">: Ibu Sari</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <div style="font-weight:700;font-size:11px;margin:8px 0 5px;text-transform:uppercase;border-bottom:1.5px solid #333;padding-bottom:3px">B. Hasil Capaian Pembelajaran</div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11px">
+        <thead><tr>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:center;width:24px">No</th>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:left">Mata Pelajaran</th>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:center">KKM</th>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:center">Nilai P</th>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:center">Pred</th>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:center">Nilai K</th>
+          <th style="border:1px solid #333;padding:4px 6px;background:#e8f5e9;text-align:center">Pred</th>
+        </tr></thead>
+        <tbody>
+          ${['Matematika','IPA','Bahasa Indonesia','Bahasa Inggris','PPKn'].map((m,i)=>`
+          <tr>
+            <td style="border:1px solid #333;padding:3px 6px;text-align:center">${i+1}</td>
+            <td style="border:1px solid #333;padding:3px 6px">${m}</td>
+            <td style="border:1px solid #333;padding:3px 6px;text-align:center">70</td>
+            <td style="border:1px solid #333;padding:3px 6px;text-align:center;font-weight:700;color:#16a34a">${80+i}</td>
+            <td style="border:1px solid #333;padding:3px 6px;text-align:center">B</td>
+            <td style="border:1px solid #333;padding:3px 6px;text-align:center;font-weight:700;color:#16a34a">${78+i}</td>
+            <td style="border:1px solid #333;padding:3px 6px;text-align:center">B</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      ${ttd}
+    </div>`;
+  }
+
+  /* ── Status checklist ── */
+  const statusFields = [
+    {key:'namaLembaga', label:'Nama Lembaga', req:true},
+    {key:'npsn', label:'NPSN', req:true},
+    {key:'alamat', label:'Alamat', req:true},
+    {key:'telp', label:'Nomor Telepon', req:false},
+    {key:'email', label:'Email', req:false},
+    {key:'namaPimpinan', label:'Nama Pimpinan', req:true},
+    {key:'nipPimpinan', label:'NIP Pimpinan', req:true},
+    {key:'kotaTTD', label:'Kota TTD', req:false},
+    {key:'logoDataUrl', label:'Logo Lembaga', req:false},
+    {key:'nsm', label:'NSM', req:false},
+  ];
+  function updateStatusList(d){
+    const el=document.getElementById('status-list');
+    let filled=0;
+    el.innerHTML=statusFields.map(f=>{
+      const v=d[f.key];
+      const ok=!!v;
+      if(ok)filled++;
+      return `<div class="flex items-center justify-between text-xs py-1">
+        <div class="flex items-center gap-2">
+          <span style="color:${ok?'var(--green)':'#ef4444'}">${ok?'✓':'✗'}</span>
+          <span class="${ok?'':'font-semibold'}" style="color:${ok?'var(--text-muted)':f.req?'#ef4444':'var(--text-muted)'}">${f.label}${f.req?'<span style="color:#ef4444"> *</span>':''}</span>
+        </div>
+        <span class="badge" style="background:${ok?'rgba(22,163,74,0.1)':f.req?'rgba(239,68,68,0.08)':'rgba(107,114,128,0.08)'};color:${ok?'var(--green)':f.req?'#ef4444':'#9ca3af'};font-size:10px">
+          ${ok?'Terisi':'Kosong'}
+        </span>
+      </div>`;
+    }).join('');
+    const pct=Math.round((filled/statusFields.length)*100);
+    document.getElementById('completeness-pct').textContent=pct+'%';
+    document.getElementById('completeness-bar').style.width=pct+'%';
+  }
+
+  /* ── Save ── */
+  function saveLembaga(){
+    const d=getData();
+    // Required validation
+    const required=[
+      {key:'namaLembaga',label:'Nama Lembaga'},
+      {key:'npsn',label:'NPSN'},
+      {key:'alamat',label:'Alamat'},
+      {key:'namaPimpinan',label:'Nama Pimpinan'},
+      {key:'nipPimpinan',label:'NIP Pimpinan'},
+    ];
+    for(const r of required){
+      if(!d[r.key]){showToast(`${r.label} wajib diisi!`,'error');return;}
+    }
+    if(d.npsn&&d.npsn.length!==8){showToast('NPSN harus 8 digit!','error');return;}
+    if(d.nsm&&d.nsm.length!==12){showToast('NSM harus 12 digit!','error');return;}
+
+    // Save to localStorage
+    localStorage.setItem(LS_KEY, JSON.stringify(d));
+
+    // Save history
+    const hist=JSON.parse(localStorage.getItem(LS_HIST)||'[]');
+    hist.unshift({
+      data:{...d,logoDataUrl:null}, // don't store base64 in history
+      time: new Date().toLocaleString('id-ID'),
+      by: 'Administrator'
+    });
+    if(hist.length>8)hist.pop();
+    localStorage.setItem(LS_HIST,JSON.stringify(hist));
+
+    // Update last saved
+    const now=new Date().toLocaleString('id-ID');
+    document.getElementById('last-saved').textContent=now;
+    document.getElementById('last-saved-by').textContent='Disimpan oleh: Administrator';
+    clearUnsaved();
+    showToast('Data lembaga berhasil disimpan dan akan tampil di seluruh rapor!','success');
+    liveUpdate();
+  }
+
+  /* ── Reset ── */
+  function resetForm(){
+    if(hasUnsaved&&!confirm('Ada perubahan yang belum disimpan. Reset tetap?'))return;
+    const defaultData={
+      namaLembaga:'SMP Negeri 1 Kota Bandung',
+      jenis:'SMP Negeri',
+      akreditasi:'A',
+      nsm:'',
+      npsn:'20219254',
+      alamat:'Jl. Rajawali No. 5, Kota Bandung, Jawa Barat 40172',
+      telp:'(022) 4203861',
+      fax:'',
+      email:'smpn1bdg@disdik.jabarprov.go.id',
+      website:'www.smpn1bandung.sch.id',
+      kota:'Kota Bandung',
+      provinsi:'Jawa Barat',
+      kodepos:'40172',
+      koordinat:'',
+      namaPimpinan:'Dra. Sri Mulyani, M.Pd',
+      nipPimpinan:'19680312 199403 2 004',
+      jabatanPimpinan:'Kepala Sekolah',
+      nuptk:'',
+      hpPimpinan:'',
+      kotaTTD:'Bandung',
+      tglMode:'akhir-semester',
+      tglManual:'',
+      instansiAtasan:'Dinas Pendidikan Kota Bandung',
+      kalimatKop:'',
+      warnaKop1:'#16a34a',
+      warnaKop2:'#ea580c',
+      logoPos:'kiri',
+      logoDataUrl:null,
+    };
+    setData(defaultData);
+    currentLogoDataUrl=null;
+    renderLogoPreview();
+    clearUnsaved();
+    showToast('Form direset ke data default','success');
+  }
+
+  /* ── History modal ── */
+  function openHistoryModal(){
+    const hist=JSON.parse(localStorage.getItem(LS_HIST)||'[]');
+    const el=document.getElementById('history-list');
+    if(!hist.length){el.innerHTML='<p class="text-sm text-center py-4" style="color:var(--text-muted)">Belum ada riwayat perubahan</p>';return;}
+    el.innerHTML=hist.map((h,i)=>`
+      <div class="hist-item" onclick="applyHistory(${i})">
+        <div>
+          <p class="font-semibold text-sm">${h.data.namaLembaga||'–'}</p>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted)">Pimpinan: ${h.data.namaPimpinan||'–'} · ${h.time}</p>
+        </div>
+        <span class="text-xs px-2 py-1 rounded-lg" style="background:rgba(22,163,74,0.1);color:var(--green)">Terapkan</span>
+      </div>`).join('');
+    document.getElementById('modal-history').classList.add('open');
+  }
+  function applyHistory(i){
+    const hist=JSON.parse(localStorage.getItem(LS_HIST)||'[]');
+    if(hist[i]){setData(hist[i].data);markUnsaved();}
+    document.getElementById('modal-history').classList.remove('open');
+    showToast('Data riwayat diterapkan','success');
+  }
+
+  /* ── Arsip modal ── */
+  function openArsipModal(){document.getElementById('modal-arsip').classList.add('open');}
+  function saveArsip(){
+    const nama=document.getElementById('arsip-nama').value.trim();
+    const nip=document.getElementById('arsip-nip').value.trim();
+    const jabatan=document.getElementById('arsip-jabatan').value;
+    const mulai=document.getElementById('arsip-mulai').value;
+    const selesai=document.getElementById('arsip-selesai').value;
+    if(!nama){showToast('Nama pimpinan wajib diisi','error');return;}
+    const list=document.getElementById('arsip-pimpinan');
+    const div=document.createElement('div');
+    div.className='flex items-center justify-between p-3 rounded-xl';
+    div.style.cssText='background:var(--input-bg);border:1px solid var(--border)';
+    div.innerHTML=`<div><p class="text-sm font-semibold">${nama}</p><p class="text-xs" style="color:var(--text-muted)">NIP: ${nip||'–'} · ${jabatan} · ${mulai||'?'} – ${selesai||'?'}</p></div><span class="badge" style="background:rgba(107,114,128,0.1);color:#6b7280">Arsip</span>`;
+    list.appendChild(div);
+    document.getElementById('modal-arsip').classList.remove('open');
+    showToast('Arsip pimpinan ditambahkan','success');
+    ['arsip-nama','arsip-nip','arsip-mulai','arsip-selesai'].forEach(id=>document.getElementById(id).value='');
+  }
+
+  /* ── Export JSON ── */
+  function exportData(){
+    const d=getData();
+    const json=JSON.stringify({lembaga:d},null,2);
+    const blob=new Blob([json],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='data_lembaga.json';a.click();
+    URL.revokeObjectURL(url);
+    showToast('Data lembaga diekspor ke JSON','success');
+  }
+
+  /* ── Init: load saved data or defaults ── */
+  const saved = localStorage.getItem(LS_KEY);
+  if(saved){
+    try{setData(JSON.parse(saved));}catch(e){resetForm();}
+    const hist=JSON.parse(localStorage.getItem(LS_HIST)||'[]');
+    if(hist[0]){
+      document.getElementById('last-saved').textContent=hist[0].time;
+      document.getElementById('last-saved-by').textContent='Disimpan oleh: '+hist[0].by;
+    }
+  } else {
+    resetForm();
+  }
+
+  // Initial live update
+  liveUpdate();
+
+  // Warn before leaving with unsaved changes
+  window.addEventListener('beforeunload', e => {
+    if(hasUnsaved){e.preventDefault();e.returnValue='';}
+  });
+</script>
+</body>
+</html>
